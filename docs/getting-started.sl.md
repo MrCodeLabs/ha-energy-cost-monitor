@@ -25,11 +25,11 @@ vnos integracije na namestitev HA.
 1. V **Nastavitve → Marketplace** izberi **Add from link**. Po potrebi poveži
    GitHub in dodaj `https://github.com/MrCodeLabs/ha-energy-cost-monitor` kot
    **Integration**.
-2. Odpri **Energy Cost Monitor** in namesti **0.1.0**. Sledi pozivu za ponovni zagon.
+2. Odpri **Energy Cost Monitor** in namesti **0.1.1**. Sledi pozivu za ponovni zagon.
 3. Izberi **Nastavitve → Naprave in storitve → Dodaj integracijo → Energy Cost Monitor**.
 
 V HA 2026.10.2 dodaj isti naslov pod **HACS → Custom repositories**. Prenesi
-**0.1.0** in znova zaženi HA.
+**0.1.1** in znova zaženi HA.
 [Navodila za Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace/#custom-repositories)
 
 ## 3. Izbor virov in odpiranje plošče

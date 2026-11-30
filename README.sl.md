@@ -5,7 +5,7 @@
 # Energy Cost Monitor za Home Assistant
 
 [![Marketplace: repozitorij po meri](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/#custom-repositories)
-[![0.1.0](https://img.shields.io/badge/izdaja-0.1.0-007ec6.svg)](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.1.0)
+[![0.1.1](https://img.shields.io/badge/izdaja-0.1.1-007ec6.svg)](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.1.1)
 [![Licenca MIT](https://img.shields.io/badge/license-MIT-97CA00.svg)](LICENSE)
 [![Podpri prek Revoluta](https://img.shields.io/badge/Revolut-podpri-007ec6.svg?logo=revolut&logoColor=white)](https://revolut.me/alesvucina)
 [![Podpri prek PayPala](https://img.shields.io/badge/PayPal-podpri-007ec6.svg?logo=paypal&logoColor=white)](https://paypal.me/AlesVucina)
@@ -23,14 +23,13 @@ V Home Assistantu 2026.10.2 uporabi HACS.
 **[Začni tukaj: namestitev in uporabniški vodič](docs/getting-started.sl.md)** ·
 [English](README.md)
 
-## Kaj je novega v različici 0.1.0
+## Kaj je novega v različici 0.1.1
 
-- Na računalniku ali telefonu preklapljaj med pregledom, cenami, polnjenjem, poročili in nastavitvami.
-- Vnesi cene in datume veljavnosti z vodenim obrazcem ter primerjaj ponudbe po imenih.
-- Preimenuj uvožene ponudbe in ohrani njihove cene ter prejšnja poročila.
-- Po prekinitvi zapisa SQLite ob zagonu razveljavi nedokončani zapis in nadaljuje zajem.
+- Izberi ta mesec, prejšnji mesec ali do 31 koledarskih dni v časovnem pasu Home Assistanta.
+- Ob delni oceni stroškov preveri razlog in iz pregleda odpri ustrezne nastavitve.
+- Če osvežitev odpove, ostane viden zadnji pregled s časom osvežitve.
 
-[Opombe izdaje](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.1.0) ·
+[Opombe izdaje](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.1.1) ·
 [Dnevnik sprememb](CHANGELOG.md)
 
 Prejšnje predizdaje so zbrane v [GitHub Releases](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases).

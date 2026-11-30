@@ -1,7 +1,7 @@
 # Roadmap
 
-Updated 30 November 2026. [0.1.0](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.1.0)
-is the first stable release. Start with the [user guide](docs/getting-started.md)
+Updated 30 November 2026. Current release [0.1.1](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.1.1).
+Start with the [user guide](docs/getting-started.md)
 ([Slovenščina](docs/getting-started.sl.md)).
 
 ## Current acceptance summary
