@@ -1,17 +1,26 @@
 # Roadmap
 
-Updated 2 November 2026. Start with the [user guide](docs/getting-started.md)
-([Slovenščina](docs/getting-started.sl.md)). PR #11 and HACS update acceptance
-are complete; [evidence and limits](docs/acceptance-2026-11-02.md).
+Updated 30 November 2026. [0.1.0](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.1.0)
+is the first stable release. Start with the [user guide](docs/getting-started.md)
+([Slovenščina](docs/getting-started.sl.md)).
 
 ## Current acceptance summary
 
-- [x] Guided sources, pricing/EV/regional/study forms, automatic panel and synthetic browser import.
-- [x] HACS custom-repository download, restart and data preservation for main `532012e`.
-- [x] English/Slovenian onboarding and development update/removal/recovery guidance.
-- [ ] Independent-user setup, broader source combinations and full HAOS restore.
-- [ ] Full household study/invoice reconciliation, credit/payouts and 2027 regional rules.
-- [ ] Supported beta, compatibility range, brand registration and default-catalog submission.
+- [x] Stable release and Marketplace custom-repository install. HACS 2026.10.2,
+  clean Marketplace install and beta upgrade have separate acceptance evidence.
+- [x] Guided sources and offers, automatic panel, synthetic import, English and
+  Slovenian guides, and a documented update and recovery path.
+- [x] Development verification for a study across 1 January. Both SQLite stores
+  restore into fresh files, and existing reports survive without duplicates.
+- [ ] Confirm the next live study report and validate a dated Slovenian 2027
+  ruleset against official tariffs and synthetic reference invoices.
+- [ ] Rehearse a clean setup with a new user and restore a full HAOS backup.
+- [ ] Implement versioned meter replacement with explicit counter boundaries.
+- [ ] Verify a wider HA compatibility range and prepare default-catalog review.
+- [ ] Reconcile invoice components, credit carry-forward and payouts separately.
+
+The [billing-period verification](docs/billing-periods-2026-11-30.md) records
+the current evidence, remaining work and catalog checks.
 
 The dated milestone checklists below are historical planning records, not the
 current installation instructions. Combined items may retain open subrequirements.
@@ -108,7 +117,8 @@ Updated: 23 October 2026. Only checked items are complete in this development tr
 - [x] Add card syntax/behavior tests; real browser UX remains open.
 - [ ] Test a clean Home Assistant installation and an independent user's configuration.
 - [ ] Review all distributed files and Git history for private data and secrets.
-- [ ] Publish an explicitly labeled first beta and documented compatibility range.
+- [x] Publish the first beta and a stable release.
+- [ ] Document a broader tested compatibility range.
 
 ## HACS and sharing
 
@@ -118,4 +128,4 @@ Updated: 23 October 2026. Only checked items are complete in this development tr
 - [ ] Add measured monthly/final comparisons only after the corresponding observation windows finish.
 - [ ] Collect feedback and prefer upstream contributions where an improvement belongs in an existing project.
 
-Current evidence and ordered next steps are consolidated in [validation status](docs/validation-status.md). Offline archival migration and backup hooks are locally tested; application rollback after new measurements, feature parity and full HACS installation/upgrade remain open. No production deployment is performed by this development work.
+Earlier validation is preserved in [validation history](docs/validation-status.md).

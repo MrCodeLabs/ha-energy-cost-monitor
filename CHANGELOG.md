@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- View this month, the previous month or a date range of up to 31 calendar days
+  in the Home Assistant time zone. The range ends at the last closed interval.
+- Show missing readings, prices and regional rates in the cost overview, with
+  actions for the relevant settings. Keep the last cost view available when a
+  request fails and show when it last refreshed.
+- Verify that the December and January study reports survive a two-store
+  SQLite restore. A report spanning January retains partial regional evidence
+  when the selected tariff profile only covers 2026.
+
 ## 0.1.0 — 17 November 2026
 
 - Resume collection after an interrupted SQLite write by letting SQLite recover

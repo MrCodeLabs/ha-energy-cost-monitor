@@ -1,5 +1,29 @@
 /* English source messages; Slovenian translation selected from the HA user language. */
 const ECM_SL = {
+  "This month": "Ta mesec",
+  "Previous month": "Prejšnji mesec",
+  "Choose dates": "Izberi datume",
+  "First day": "Prvi dan",
+  "Last day": "Zadnji dan",
+  "Show period": "Prikaži obdobje",
+  "Choose up to 31 calendar days ending today or earlier.": "Izberi največ 31 koledarskih dni do vključno danes.",
+  "No complete quarter-hour in the selected period yet.": "V izbranem obdobju še ni zaključenega četrturnega intervala.",
+  "Last refreshed: {0}": "Zadnja osvežitev: {0}",
+  "Could not refresh the cost data.": "Podatkov o stroških ni bilo mogoče osvežiti.",
+  "Some sections could not be refreshed: {0}.": "Nekaterih razdelkov ni bilo mogoče osvežiti: {0}.",
+  "No valid contract for part of the period": "Za del obdobja ni veljavne pogodbe",
+  "Missing import prices": "Manjkajo cene prevzema",
+  "Missing export prices": "Manjkajo cene oddaje",
+  "Missing subscription amount": "Manjka znesek naročnine",
+  "Missing import readings": "Manjkajo meritve prevzema",
+  "Missing export readings": "Manjkajo meritve oddaje",
+  "No regional rates for part of the period": "Za del obdobja manjkajo regionalne tarife",
+  "Regional rates need confirmation": "Regionalne tarife še niso potrjene",
+  "Supply rates need confirmation": "Cene dobave še niso potrjene",
+  "Excess power billing is unknown": "Način obračuna presežne moči ni določen",
+  "Missing measurements or agreed power for excess power": "Za presežno moč manjkajo meritve ali dogovorjena moč",
+  "Excess power needs a complete calendar month": "Presežna moč zahteva cel koledarski mesec",
+  "Excess power settings change during the month": "Nastavitve presežne moči se med mesecem spremenijo",
   "Charging": "Polnjenje",
   "Settings": "Nastavitve",
   "Electricity prices": "Cene elektrike",
@@ -304,6 +328,8 @@ const ECM_STYLES = `
   .toolbar small + small { margin-top: 3px; }
   .periods { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; border: 1px solid var(--ecm-border); border-radius: 12px; background: var(--ecm-surface); }
   .periods button { border-color: transparent; padding: 6px 10px; white-space: nowrap; }
+  .period-dates { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-block: 0 14px; }
+  .period-dates .field { margin: 0; }
   nav { display: grid; gap: 4px; margin-top: 16px; }
   button { cursor: pointer; min-height: 36px; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--ecm-border); background: var(--ecm-surface); color: inherit; font: inherit; }
   button:hover:not(:disabled) { background: var(--ecm-tint); }
@@ -338,6 +364,9 @@ const ECM_STYLES = `
   .offer-amount { text-align: end; }
   .offer-value { display: block; font-weight: 680; white-space: nowrap; }
   .offer > small:last-child { padding-bottom: 8px; }
+  .overview-gap { margin: 0 9px 10px; }
+  .overview-gap .actions { margin-top: 4px; align-items: center; }
+  .overview-gap a { color: var(--ecm-accent); padding: 6px; }
   .regional-offer { padding: 10px 0; }
   .regional-offer + .regional-offer { border-top: 1px solid var(--ecm-border); }
   .overview-grid details { margin-top: 4px; }
@@ -414,6 +443,29 @@ const REGIONAL_COMPONENTS = new Map([
   ["vat_import", "Import VAT"], ["vat_export", "Export VAT"],
 ]);
 
+const SUPPLY_GAPS = new Map([
+  ["missing_contract", "No valid contract for part of the period"],
+  ["missing_import_price", "Missing import prices"],
+  ["missing_export_price", "Missing export prices"],
+  ["missing_subscription", "Missing subscription amount"],
+  ["incomplete_import_energy", "Missing import readings"],
+  ["incomplete_export_energy", "Missing export readings"],
+]);
+
+const REGIONAL_GAPS = new Map([
+  ["regional_validity", "No regional rates for part of the period"],
+  ["unconfirmed_regional_settings", "Regional rates need confirmation"],
+  ["unconfirmed_supply", "Supply rates need confirmation"],
+  ["excise_partial_period", "Full billing period for net excise"],
+  ["excise_coverage", "Complete import and export readings for net excise"],
+  ["excess_mode", "Excess power billing is unknown"],
+  ["excess_coverage", "Missing measurements or agreed power for excess power"],
+  ["excess_partial_month", "Excess power needs a complete calendar month"],
+  ["excess_midmonth_configuration_change", "Excess power settings change during the month"],
+]);
+
+const METER_SETTINGS = "/config/integrations/integration/energy_cost_monitor";
+
 function amount(value) {
   if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return null;
   const number = Number(value);
@@ -465,6 +517,22 @@ function localMidnight(day, zone) {
   return null;
 }
 
+function periodWindow(period, zone, now) {
+  const end = Math.floor(now / 900000) * 900;
+  if (typeof period === "number") return {start: end - period * 86400, end};
+  const today = localDateTime(now, zone).slice(0, 10);
+  const month = today.slice(0, 7) + "-01";
+  const from = typeof period === "object" ? period.from :
+    period === "previous-month" ? shiftDay(month, -1).slice(0, 7) + "-01" : month;
+  const until = typeof period === "object" ? shiftDay(period.through, 1) :
+    period === "previous-month" ? month : shiftDay(today, 1);
+  const first = localMidnight(from, zone), last = localMidnight(until, zone);
+  if (first === null || last === null) return null;
+  const start = Math.ceil(first / 900000) * 900;
+  const stop = Math.min(end, Math.floor(last / 900000) * 900);
+  return start < stop ? {start, end: stop} : null;
+}
+
 function simpleOffer(scenario) {
   if (scenario.versions.length !== 1) return null;
   const version = scenario.versions[0];
@@ -505,8 +573,8 @@ function decimalInput(value) {
 class EnergyCostMonitorCard extends HTMLElement {
   constructor() {
     super(); this.attachShadow({mode: "open"}); this._tab = "overview";
-    this._connected = false; this._loading = false; this._generation = 0; this._days = 1; this._draft = null;
-    this._dataDays = this._days;
+    this._connected = false; this._loading = false; this._generation = 0; this._period = 1; this._draft = null;
+    this._dataPeriod = this._period;
   }
   setConfig(config) {
     this._config = {...config}; this._render();
@@ -575,24 +643,35 @@ class EnergyCostMonitorCard extends HTMLElement {
     if (this._draft !== null || this._offerDraft || this._importDraft || this._pricingDraft || this._settingsDraft || this._studyDraft) return;
     this._loading = true;
     const generation = this._generation;
-    const days = this._days;
+    const period = this._period;
     try {
-      const end = Math.floor(Date.now()/900000)*900;
-      const [data, profiles, reports, study] = await Promise.all([
-        this._api("GET", `view?start=${end - days * 86400}&end=${end}`), this._api("GET", "profiles"), this._api("GET", "reports"), this._api("GET", "study")]);
-      if (generation === this._generation && days === this._days) {
-        this._data = data; this._profiles = profiles; this._reports = reports; this._study = study; this._error = null;
-        this._dataDays = days;
+      const bounds = periodWindow(period, this._periodZone(), Date.now());
+      const sections = [["profiles", "_profiles", "Price versions"], ["reports", "_reports", "Saved reports"], ["study", "_study", "Study settings"]];
+      const [view, ...responses] = await Promise.allSettled([
+        bounds && this._api("GET", `view?start=${bounds.start}&end=${bounds.end}`),
+        ...sections.map(([path]) => this._api("GET", path)),
+      ]);
+      if (generation === this._generation && period === this._period) {
+        this._refreshError = view.status === "rejected" ? "Could not refresh the cost data." :
+          bounds ? null : "No complete quarter-hour in the selected period yet.";
+        if (view.status === "fulfilled" && bounds) {
+          this._data = view.value;
+          this._dataPeriod = period;
+          this._refreshedAt = Date.now() / 1000;
+        }
+        this._failedSections = sections.flatMap(([, key, label], index) => {
+          if (responses[index].status === "rejected") return [label];
+          this[key] = responses[index].value;
+          return [];
+        });
       }
     } catch (_) {
-      if (generation === this._generation && days === this._days) {
-        this._error = "Data unavailable. An administrator account and a loaded integration are required.";
-      }
+      if (generation === this._generation && period === this._period) this._refreshError = "Could not refresh the cost data.";
     } finally {
       this._loading = false;
       if (this._connected) this._render();
     }
-    if (this._connected && (generation !== this._generation || days !== this._days)) return this._refresh();
+    if (this._connected && (generation !== this._generation || period !== this._period)) return this._refresh();
   }
   _node(tag, text, parent, className) {
     const node = document.createElement(tag);
@@ -610,7 +689,8 @@ class EnergyCostMonitorCard extends HTMLElement {
     const number = amount(value);
     return number === null ? this._t("unknown") : number.toLocaleString(this._locale(), {style: "currency", currency: "EUR"});
   }
-  _time(value) { return value === null || value === undefined ? this._t("still open") : new Date(value*1000).toLocaleString(this._locale()); }
+  _periodZone() { return this._hass?.config?.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone; }
+  _time(value, timeZone) { return value === null || value === undefined ? this._t("still open") : new Date(value*1000).toLocaleString(this._locale(), {timeZone}); }
   _offerLabel(profile, id) {
     const names = profile?.offer_names ?? {};
     if (Object.hasOwn(names, id)) return names[id];
@@ -651,6 +731,10 @@ class EnergyCostMonitorCard extends HTMLElement {
     }
     this._renderSectionNav(card, group);
     if(this._error) this._node("p",this._t(this._error),card,"error");
+    if (this._refreshError) this._node("p", this._t(this._refreshError), card, "error").setAttribute("role", "status");
+    if (this._failedSections?.length) {
+      this._node("p", this._t`Some sections could not be refreshed: ${this._failedSections.map(label => this._t(label)).join(", ")}.`, card, "muted").setAttribute("role", "status");
+    }
     if(this._notice) this._node("p",this._t(this._notice),card,"muted").setAttribute("role","status");
     const data=this._data;
     if (!data) this._node("p", this._t("Waiting for data …"), card);
@@ -692,7 +776,7 @@ class EnergyCostMonitorCard extends HTMLElement {
         finally {this._savingReport = false;this._render();}
       });
       freeze.id = "ecm-freeze-report";
-      freeze.disabled = this._days !== this._dataDays || this._savingReport;
+      freeze.disabled = this._period !== this._dataPeriod || Boolean(this._refreshError) || this._savingReport;
       freeze.className = "primary";
       if (this._savingReport) freeze.textContent = this._t("Saving …");
       for(const report of this._reports || []) {
@@ -733,16 +817,17 @@ class EnergyCostMonitorCard extends HTMLElement {
   }
 
   _navigationButton(parent, tab, label, current, prefix = "tab") {
-    const button = this._button(this._t(label), parent, () => {
-      if (this._tab !== tab) {
-        this._tab = tab;
-        this._error = null;
-        this._notice = null;
-        this._render();
-      }
-    });
+    const button = this._button(this._t(label), parent, () => this._navigate(tab));
     button.id = `ecm-${prefix}-${tab}`;
     button.setAttribute("aria-current", String(current === tab));
+  }
+
+  _navigate(tab) {
+    if (this._tab === tab) return;
+    this._tab = tab;
+    this._error = null;
+    this._notice = null;
+    this._render();
   }
 
   _renderSectionNav(parent, group) {
@@ -754,7 +839,7 @@ class EnergyCostMonitorCard extends HTMLElement {
     for (const [tab, label] of pages) this._navigationButton(nav, tab, label, this._tab, "section");
     if (group === "settings") {
       const sources = this._node("a", this._t("Meter sources"), nav);
-      sources.href = "/config/integrations/integration/energy_cost_monitor";
+      sources.href = METER_SETTINGS;
     }
   }
 
@@ -765,28 +850,70 @@ class EnergyCostMonitorCard extends HTMLElement {
     this._node("h3", this._t(labels[this._tab]), heading);
     if (this._data) {
       const {start, end, latest_sample: latest} = this._data;
-      this._node("small", this._t`Period: ${this._time(start)} – ${this._time(end)}`, heading, "muted");
+      const zone = this._periodZone();
+      this._node("small", this._t`Period: ${this._time(start, zone)} – ${this._time(end, zone)}`, heading, "muted");
       if (this._tab === "overview") {
-        this._node("small", this._t`Latest sample: ${latest == null ? this._t("unknown") : this._time(latest)}`, heading, "muted");
+        this._node("small", this._t`Latest sample: ${latest == null ? this._t("unknown") : this._time(latest, zone)}`, heading, "muted");
+        if (this._refreshedAt) this._node("small", this._t`Last refreshed: ${this._time(this._refreshedAt, zone)}`, heading, "muted");
       }
     }
-    if (this._dataDays !== this._days && !this._error) {
+    if (this._dataPeriod !== this._period && !this._refreshError) {
       this._node("small", this._t("Updating period …"), heading, "muted").setAttribute("role", "status");
     }
     const periods = this._node("div", undefined, toolbar, "periods");
     periods.setAttribute("role", "group");
     periods.setAttribute("aria-label", this._t("Reporting period"));
-    for (const days of [1, 7, 30]) {
-      const button = this._button(days === 1 ? this._t("1 day") : this._t`${days} days`, periods, () => {
-        if (this._days === days && !this._error) return;
-        this._days = days;
-        this._error = null;
-        this._render();
-        return this._refresh();
-      });
-      button.id = `ecm-days-${days}`;
-      button.setAttribute("aria-pressed", String(this._days === days));
+    const presets = [[1, this._t("1 day")], [7, this._t`${7} days`], [30, this._t`${30} days`],
+      ["month", this._t("This month")], ["previous-month", this._t("Previous month")]];
+    for (const [period, label] of presets) {
+      const button = this._button(label, periods, () => this._selectPeriod(period));
+      button.id = `ecm-days-${period}`;
+      button.setAttribute("aria-pressed", String(this._period === period));
     }
+    const custom = this._button(this._t("Choose dates"), periods, () => {
+      this._dateOpen = !this._dateOpen;
+      this._dateError = null;
+      this._render();
+    });
+    custom.id = "ecm-choose-dates";
+    custom.setAttribute("aria-expanded", String(Boolean(this._dateOpen)));
+    custom.setAttribute("aria-pressed", String(typeof this._period === "object"));
+    if (this._dateOpen) {
+      custom.setAttribute("aria-controls", "ecm-period-dates");
+      this._renderPeriodDates(parent);
+    }
+  }
+
+  _selectPeriod(period) {
+    this._dateOpen = false;
+    this._dateError = null;
+    this._period = period;
+    this._refreshError = null;
+    this._render();
+    return this._refresh();
+  }
+
+  _renderPeriodDates(parent) {
+    const today = localDateTime(Date.now(), this._periodZone()).slice(0, 10);
+    const dates = this._dateInputs ??= {from: today, through: today};
+    const picker = this._node("div", undefined, parent, "period-dates");
+    picker.id = "ecm-period-dates";
+    for (const [key, label] of [["from", "First day"], ["through", "Last day"]]) {
+      const field = this._field(picker, this._t(label), dates[key], "date", value => { dates[key] = value; });
+      field.id = `ecm-period-${key}`;
+      field.max = today;
+    }
+    this._button(this._t("Show period"), picker, () => {
+      const {from, through} = dates;
+      if (!from || !through || shiftDay(from, 0) !== from || shiftDay(through, 0) !== through ||
+          through < from || through > today || through > shiftDay(from, 30)) {
+        this._dateError = "Choose up to 31 calendar days ending today or earlier.";
+        this._render();
+        return;
+      }
+      return this._selectPeriod({...dates});
+    }).id = "ecm-show-period";
+    if (this._dateError) this._node("p", this._t(this._dateError), parent, "error").setAttribute("role", "alert");
   }
 
   _renderOverview(parent, data, expanded) {
@@ -866,6 +993,26 @@ class EnergyCostMonitorCard extends HTMLElement {
         this._node("small", "+" + this._money(cost - lowest), price, "muted")
           .setAttribute("aria-label", this._money(cost - lowest) + " · " + this._t("More than the lowest estimate"));
       }
+      const gaps = new Set();
+      for (const interval of result.intervals ?? []) {
+        const reasons = interval.reasons ?? [];
+        for (const reason of reasons) {
+          if (!SUPPLY_GAPS.has(reason)) continue;
+          if (reason !== "missing_contract" && reason.startsWith("missing_") && reasons.includes("missing_contract")) continue;
+          gaps.add(reason);
+        }
+      }
+      if (gaps.size) {
+        const note = this._node("div", undefined, supply, "overview-gap");
+        this._node("small", [...gaps].map(reason => this._t(SUPPLY_GAPS.get(reason))).join(" · "), note, "muted");
+        const actions = this._node("div", undefined, note, "actions");
+        if ([...gaps].some(reason => reason.startsWith("missing_"))) {
+          this._button(this._t("Prices"), actions, () => this._navigate("pricing"));
+        }
+        if ([...gaps].some(reason => reason.startsWith("incomplete_"))) {
+          this._node("a", this._t("Meter sources"), actions).href = METER_SETTINGS;
+        }
+      }
       this._node("small", this._t`Whole-period total: ${this._money(result.total)}`, details, "muted");
       const pricedCoverage = amount(result.coverage);
       const quality = result.confirmed ? this._t("confirmed supply rates") : this._t("reference or incomplete data");
@@ -888,6 +1035,15 @@ class EnergyCostMonitorCard extends HTMLElement {
       this._node("small", this._t(total === null ? "Known subtotal including VAT" : "Estimated total including VAT"), row, "muted");
       this._node("strong", this._money(total ?? bill.known_reference_gross), row, "regional-value");
       if (total === null) this._node("small", this._t("Partial estimate"), row, "muted");
+      const missing = (bill.missing ?? []).map(key => {
+        const label = REGIONAL_GAPS.get(key) ?? REGIONAL_COMPONENTS.get(key);
+        return label ? this._t(label) : null;
+      }).filter(Boolean);
+      if (missing.length) {
+        this._node("small", this._t`Missing: ${missing.join(" · ")}`, row, "muted");
+        const needsSettings = (bill.missing ?? []).some(key => ["regional_validity", "unconfirmed_regional_settings", "excess_mode", "excess_midmonth_configuration_change"].includes(key));
+        if (needsSettings) this._button(this._t("Billing and EV"), row, () => this._navigate("settings"));
+      }
       const details = this._overviewDetails(row, `ecm-regional-${id}`, expanded);
       const list = this._node("dl", undefined, details);
       for (const [key, value] of Object.entries(bill.components ?? {})) {
@@ -895,9 +1051,6 @@ class EnergyCostMonitorCard extends HTMLElement {
         this._node("dt", this._t(REGIONAL_COMPONENTS.get(key) ?? key), item);
         this._node("dd", this._money(value), item);
       }
-      const missingLabels = {excise_partial_period: "Full billing period for net excise", excise_coverage: "Complete import and export readings for net excise"};
-      const missing = (bill.missing ?? []).map(key => Object.hasOwn(missingLabels, key) ? this._t(missingLabels[key]) : key);
-      if (missing.length) this._node("small", this._t`Missing: ${missing.join(", ")}`, details, "muted");
     }
   }
 
