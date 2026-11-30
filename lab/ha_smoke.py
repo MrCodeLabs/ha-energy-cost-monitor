@@ -19,6 +19,56 @@ DOMAIN = "energy_cost_monitor"
 CONFIG = Path("/config")
 
 
+def verify_upgrade():
+    """Compare the live stores with the snapshots taken on the released package."""
+    for db_file, snapshot, tables in (
+        ("energy_cost_monitor.sqlite3", "backup-create.sqlite3", ("samples", "intervals")),
+        ("energy_cost_monitor_application.sqlite3", "application-backup-create.sqlite3", ("profiles", "reports")),
+    ):
+        live = CONFIG / ".storage" / db_file
+        with closing(sqlite3.connect(live.as_uri() + "?mode=ro", uri=True)) as db:
+            db.execute("ATTACH DATABASE ? AS baseline", ((CONFIG / snapshot).as_uri() + "?mode=ro",))
+            assert db.execute("PRAGMA quick_check").fetchall() == [("ok",)]
+            for table in tables:
+                # Intervals may be extended by new samples. Compare closed intervals only.
+                closed = "WHERE start + 900 <= (SELECT max(ts) FROM baseline.samples)" if table == "intervals" else ""
+                missing = db.execute(
+                    f"SELECT * FROM baseline.{table} {closed} EXCEPT SELECT * FROM main.{table} LIMIT 1"
+                ).fetchone()
+                assert missing is None, table
+            if "samples" in tables:
+                assert db.execute("SELECT max(ts) FROM main.samples").fetchone()[0] > db.execute(
+                    "SELECT max(ts) FROM baseline.samples"
+                ).fetchone()[0]
+            else:
+                active = "SELECT value FROM {}.settings WHERE key='active_profile'"
+                original = db.execute(active.format("baseline")).fetchone()
+                assert original and original == db.execute(active.format("main")).fetchone()
+    print("Marketplace upgrade preserved prior samples, closed intervals, the active profile and frozen reports.", flush=True)
+
+
+async def wait_for_mobile_browser(hass, admin_group):
+    """Let the runner test the real HTTP API with a disposable lab admin."""
+    admin = await hass.auth.async_create_system_user("Synthetic mobile browser", group_ids=[admin_group])
+    refresh = await hass.auth.async_create_refresh_token(admin)
+    ticket = CONFIG / "browser-ticket.json"
+    temporary = ticket.with_suffix(".tmp")
+    try:
+        # The runner reads the token from the private scratch mount.
+        with os.fdopen(os.open(temporary, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w") as file:
+            json.dump({"token": hass.auth.async_create_access_token(refresh),
+                       "report": (CONFIG / "report-id").read_text()}, file)
+        temporary.replace(ticket)
+        async with asyncio.timeout(100):
+            while not (CONFIG / "browser-complete").exists():
+                await asyncio.sleep(.2)
+    finally:
+        ticket.unlink(missing_ok=True)
+        temporary.unlink(missing_ok=True)
+        hass.auth.async_remove_refresh_token(refresh)
+        await hass.auth.async_remove_user(admin)
+
+
 def prepare_migration(fixture_only=False):
     """Invent one closed interval; never load any operator data into this lab."""
     from custom_components.energy_cost_monitor._core.migration import TABLES, migrate_legacy
@@ -191,6 +241,9 @@ async def main():
             method = "GET"
         admin_request = Request(hass_user=SimpleNamespace(is_admin=True))
         app = runtime.application
+        mobile = os.environ.get("ECM_LAB_BROWSER") == "1"
+        if mobile:
+            await hass.async_add_executor_job(verify_upgrade)
         assert DOMAIN in hass.data.get("frontend_panels", {}), "admin sidebar panel missing"
         # The real HA scheduler must keep this callback on the event loop.
         # A plain sync function is sent to an executor, where create_task fails.
@@ -323,6 +376,8 @@ async def main():
         count = await hass.async_add_executor_job(rows)
         assert count > before
         await hass.async_add_executor_job((CONFIG / "previous-count").write_text, str(count))
+        if mobile:
+            await wait_for_mobile_browser(hass, GROUP_ID_ADMIN)
         print(json.dumps({"phase": phase, "migrated": os.environ.get("ECM_LAB_MIGRATE") == "1",
                           "samples": count, "result": "PASS"}), flush=True)
     finally:
