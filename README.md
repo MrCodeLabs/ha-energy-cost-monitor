@@ -5,7 +5,7 @@
 # Energy Cost Monitor for Home Assistant
 
 [![Marketplace: Custom repository](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/#custom-repositories)
-[![0.1.0](https://img.shields.io/badge/release-0.1.0-007ec6.svg)](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.1.0)
+[![0.1.1](https://img.shields.io/badge/release-0.1.1-007ec6.svg)](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.1.1)
 [![License: MIT](https://img.shields.io/badge/license-MIT-97CA00.svg)](LICENSE)
 [![Support via Revolut](https://img.shields.io/badge/Revolut-support-007ec6.svg?logo=revolut&logoColor=white)](https://revolut.me/alesvucina)
 [![Support via PayPal](https://img.shields.io/badge/PayPal-support-007ec6.svg?logo=paypal&logoColor=white)](https://paypal.me/AlesVucina)
@@ -23,14 +23,13 @@ Use HACS on Home Assistant 2026.10.2.
 **[Start here: installation and user guide](docs/getting-started.md)** ·
 **[Slovenska navodila](README.sl.md)**
 
-## What's new in 0.1.0
+## What's new in 0.1.1
 
-- Navigate between overview, prices, charging, reports and settings on desktop or mobile.
-- Add rates and validity dates with a guided price editor. Compare offers by name.
-- Rename imported offers while retaining their rates and earlier reports.
-- Resume collection after SQLite recovers an interrupted write at startup.
+- View this month, the previous month or up to 31 calendar days in the Home Assistant time zone.
+- See why a cost estimate is partial and open the relevant settings from the overview.
+- Keep the last cost view visible during a refresh failure, with its refresh time.
 
-[Release notes](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.1.0) ·
+[Release notes](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.1.1) ·
 [Changelog](CHANGELOG.md)
 
 Previous releases are listed in [GitHub Releases](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases).

@@ -24,11 +24,11 @@ before replacing its component directory. Only one ECM entry is supported.
 1. In **Settings → Marketplace**, choose **Add from link**. Connect GitHub if
    prompted and add `https://github.com/MrCodeLabs/ha-energy-cost-monitor` as an
    **Integration**.
-2. Open **Energy Cost Monitor** and install **0.1.0**. Follow the restart prompt.
+2. Open **Energy Cost Monitor** and install **0.1.1**. Follow the restart prompt.
 3. Open **Settings → Devices & services → Add integration → Energy Cost Monitor**.
 
 On HA 2026.10.2, add the same URL under **HACS → Custom repositories**. Download
-**0.1.0** and restart HA.
+**0.1.1** and restart HA.
 [Home Assistant Marketplace instructions](https://www.home-assistant.io/integrations/marketplace/#custom-repositories)
 
 ## 3. Select sources and open the panel

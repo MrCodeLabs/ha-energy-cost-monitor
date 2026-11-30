@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 — 30 November 2026
 
 - View this month, the previous month or a date range of up to 31 calendar days
   in the Home Assistant time zone. The range ends at the last closed interval.
