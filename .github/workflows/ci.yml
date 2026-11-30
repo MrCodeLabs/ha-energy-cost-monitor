@@ -84,7 +84,7 @@ jobs:
           ghcr.io/home-assistant/hassfest@sha256:2dce3c5423a600e7965e5a3d5a95e0707e8452fb001ab2b5d0602099bbecba92
 
   hacs:
-    name: HACS custom repository
+    name: HACS repository validation
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -95,8 +95,6 @@ jobs:
         with:
           category: integration
           comment: false
-          # Custom-repository lab only. Catalog submission still requires Brands.
-          ignore: brands
 
   ci:
     name: CI result

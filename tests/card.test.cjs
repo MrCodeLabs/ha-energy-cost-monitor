@@ -40,11 +40,12 @@ const profiles={active:null,versions:[]};
     comparison: {
       common_intervals:1,common_coverage:0.5,common_totals:{"legacy-1":'-2.00',"legacy-2":'3.00'},
       results:[
-        {scenario:{identifier:'legacy-1'},total:null,known_net_subtotal:'10.00',coverage:0.5},
+        {scenario:{identifier:'legacy-1'},total:null,known_net_subtotal:'10.00',coverage:0.5,
+          intervals:[{reasons:['missing_contract','missing_import_price','missing_subscription','incomplete_export_energy']}]},
         {scenario:{identifier:'legacy-2'},total:'1.00',known_net_subtotal:'1.00',coverage:1,confirmed:true},
       ],
     },
-    regional_bills:{"legacy-1":{total_gross:null,known_reference_gross:'7.00',components:{excise_net:null},missing:['excise_partial_period']}},
+    regional_bills:{"legacy-1":{total_gross:null,known_reference_gross:'7.00',components:{excise_net:null},missing:['excise_partial_period','regional_validity']}},
   };
   overview._render();
   const withClass = (tag, cls) => nodes(overview.shadowRoot,tag).filter(node=>node.className===cls);
@@ -58,6 +59,10 @@ const profiles={active:null,versions:[]};
   assert(nodes(overview.shadowRoot,'small').some(node=>node.textContent==='Partial meter readings'));
   assert(nodes(overview.shadowRoot,'small').some(node=>node.textContent==='Comparable intervals: 1 of 2'));
   assert(nodes(overview.shadowRoot,'small').some(node=>node.textContent==='Known subtotal including VAT'));
+  const supplyGap = withClass('div', 'overview-gap')[0];
+  assert.equal(nodes(supplyGap, 'small')[0].textContent, 'No valid contract for part of the period · Missing export readings');
+  assert.equal(nodes(supplyGap, 'a')[0].href, '/config/integrations/integration/energy_cost_monitor');
+  assert(nodes(overview.shadowRoot,'small').some(node=>node.textContent.includes('No regional rates for part of the period')));
   const regional = () => nodes(overview.shadowRoot,'details').find(node=>node.id==='ecm-regional-legacy-1');
   regional().open = true;
   overview._render();
@@ -90,6 +95,44 @@ const profiles={active:null,versions:[]};
   assert.deepEqual(requestedDays,[1,30],'an in-flight response must refresh the latest selection');
   assert.equal(period._data.start,30);
   assert.equal(nodes(period.shadowRoot,'button').find(node=>node.id==='ecm-days-30').attrs['aria-pressed'],'true');
+
+  const march = context.periodWindow("previous-month", "Europe/Ljubljana", Date.parse("2026-04-04T12:00Z"));
+  assert.equal(march.start, Date.parse("2026-02-28T23:00Z") / 1000);
+  assert.equal(march.end, Date.parse("2026-03-31T22:00Z") / 1000);
+  const autumn = context.periodWindow({from:"2026-10-25",through:"2026-10-25"}, "Europe/Ljubljana", Date.parse("2026-11-02T12:00Z"));
+  assert.equal(autumn.end - autumn.start, 25 * 3600);
+  const early = context.periodWindow("month", "Europe/Ljubljana", Date.parse("2026-10-31T23:02Z"));
+  assert.equal(early, null);
+
+  const dates = new Card();
+  dates._connected = true;
+  let dateRequest, failView = false;
+  dates._hass = {config:{time_zone:"Europe/Ljubljana"},callApi:async (_,path)=>{
+    if (path.endsWith("/reports")) throw Error("unavailable");
+    if (!path.includes("/view?")) return [];
+    if (failView) throw Error("unavailable");
+    const url = new URL(path, "http://example.test");
+    dateRequest = {...data,start:Number(url.searchParams.get("start")),end:Number(url.searchParams.get("end"))};
+    return dateRequest;
+  }};
+  dates._render();
+  control(dates,"button","ecm-choose-dates").events.click();
+  edit(dates,"ecm-period-from","2026-10-25");
+  edit(dates,"ecm-period-through","2026-10-24");
+  await control(dates,"button","ecm-show-period").events.click();
+  assert.equal(dateRequest, undefined);
+  edit(dates,"ecm-period-through","2026-10-25");
+  await control(dates,"button","ecm-show-period").events.click();
+  assert.equal(dateRequest.end - dateRequest.start, 25 * 3600);
+  assert.equal(dates._data, dateRequest);
+  assert.equal(dates._failedSections.join(), "Saved reports");
+  const lastRefresh = dates._refreshedAt;
+  failView = true;
+  await control(dates,"button","ecm-days-7").events.click();
+  assert.equal(dates._refreshedAt,lastRefresh);
+  assert.equal(dates._data,dateRequest);
+  dates._navigate("reports");
+  assert.equal(control(dates,"button","ecm-freeze-report").disabled,true);
 
   for(const tab of ['pricing','settings','history','study']) {
     card._tab=tab;await card._poll();assert.equal(calls,4,'timer must preserve open forms');

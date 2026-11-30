@@ -1,5 +1,22 @@
 # Existing solutions and project rationale
 
+## Billing periods and missing inputs, 30 November 2026
+
+The [Home Assistant Energy date selector](https://www.home-assistant.io/dashboards/energy/)
+already handles calendar ranges. Dynamic Energy Cost and Powercalc provide
+cost sensors and exchange ideas about [import and export prices](https://github.com/martinarva/dynamic_energy_cost/issues/243)
+and [price modifiers](https://github.com/bramstroker/homeassistant-powercalc/pull/4262).
+The [Dynamic Energy Cost sensor](https://github.com/martinarva/dynamic_energy_cost/blob/main/custom_components/dynamic_energy_cost/sensor.py)
+and [Powercalc cost sensor](https://github.com/bramstroker/homeassistant-powercalc/blob/master/custom_components/powercalc/sensors/cost.py)
+remain useful for that scope. [MFFR Profit Tracker](https://github.com/martinarva/MFFR-Profit-Tracker)
+and [Powercalc Library UI](https://github.com/bramstroker/powercalc-library-ui)
+serve reserve-revenue and device-library workflows. The repositories and their
+documentation are publicly available. GitHub web views may be cached.
+
+Energy Cost Monitor needs the same selected range in its own offer comparison,
+charging and frozen-report workflow, with reasons from its existing interval
+and regional calculations. The implementation uses its own frontend and API.
+
 ## Recovery of interrupted SQLite writes
 
 The [Dynamic Energy Cost sensor](https://github.com/martinarva/dynamic_energy_cost/blob/main/custom_components/dynamic_energy_cost/sensor.py)

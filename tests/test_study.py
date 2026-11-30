@@ -1,11 +1,17 @@
 """Study warm-up, missing reference and persistent report boundaries."""
 
+from contextlib import closing
 from datetime import datetime
+import sqlite3
 from zoneinfo import ZoneInfo
 import json
 from unittest.mock import patch
 import unittest
 import test_application
+import test_regional
+from energy_cost_monitor.accounting import AccountingEngine
+from energy_cost_monitor.application import ApplicationStore, render_report
+from energy_cost_monitor.sources import parse_config
 from energy_cost_monitor.study import Study, add_months, quality, validate_study
 
 
@@ -101,10 +107,63 @@ class StudyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_study(value)
 
+    def test_calendar_year_boundary_in_frozen_study_after_restoring_both_stores(self):
+        zone = ZoneInfo("Europe/Ljubljana")
+        boundaries = [
+            int(datetime(year, month, 14, tzinfo=zone).timestamp())
+            for year, month in [(2026, 10), (2026, 11), (2026, 12), (2027, 1)]
+        ]
+        config = parse_config(test_application.configuration("optional-capabilities"))
+        engine = AccountingEngine(self.root / "study-ledger.sqlite3", config, max_gap_seconds=300)
+        profile = test_application.profile()
+        profile["regional"] = test_regional.config()
+        profile["regional"][0]["excise_basis"] = "net_import"
+        self.store.save_profile(profile)
+        with engine._db(write=True) as db:
+            db.executemany(
+                "INSERT INTO intervals VALUES(?,?,?,?)",
+                ((timestamp, role, 0.1, 900)
+                 for timestamp in range(boundaries[0], boundaries[-1], 900)
+                 for role in engine.roles),
+            )
+        study = Study(self.store)
+        study.save({"state": "running", "settings": settings(), "windows": boundaries, "reports": {}})
+        december = study.advance(engine, boundaries[-2])
+        self.assertEqual(set(december["reports"]), {"month-1", "month-2"})
+        december_id = december["reports"]["month-2"]
+        december_report = self.store.report(december_id)
+        december_bill, = december_report["regional_bills"].values()
+        self.assertIn("excise_partial_period", december_bill["missing"])
+        self.assertNotIn("regional_validity", december_bill["missing"])
+
+        ledger_copy = self.root / "restored-ledger.sqlite3"
+        application_copy = self.root / "restored-application.sqlite3"
+        for original, copy in [(engine.path, ledger_copy), (self.store.path, application_copy)]:
+            with closing(sqlite3.connect(original)) as source, closing(sqlite3.connect(copy)) as target:
+                source.backup(target)
+                self.assertEqual(target.execute("PRAGMA integrity_check").fetchone(), ("ok",))
+
+        restored_engine = AccountingEngine(ledger_copy, config, max_gap_seconds=300)
+        restored_store = ApplicationStore(application_copy)
+        restored_study = Study(restored_store)
+        complete = restored_study.advance(restored_engine, boundaries[-1])
+        self.assertEqual(complete["state"], "complete")
+        self.assertEqual(set(complete["reports"]), {"month-1", "month-2", "month-3", "final"})
+        self.assertEqual(restored_store.report(december_id), december_report)
+        for key in ["month-3", "final"]:
+            report = restored_store.report(complete["reports"][key])
+            self.assertEqual(report["comparison"]["common_coverage"], 1)
+            bill, = report["regional_bills"].values()
+            self.assertIsNone(bill["total_gross"])
+            self.assertIsNotNone(bill["known_reference_gross"])
+            self.assertIn("regional_validity", bill["missing"])
+            self.assertIn("regional_validity", render_report(report, "html"))
+            self.assertIn("supply,", render_report(report, "csv"))
+        self.assertEqual(restored_study.advance(restored_engine, boundaries[-1] + 900), complete)
+        self.assertEqual(len(restored_store.reports()), 4)
+
     def test_real_monthly_and_final_reports_survive_restart_without_duplicates(self):
         """Exercise real quality, freeze and SQLite persistence, without mocks."""
-        from energy_cost_monitor.application import ApplicationStore
-
         zone = ZoneInfo("Europe/Ljubljana")
         now = int(datetime(2026, 1, 30, 12, tzinfo=zone).timestamp())
         options = settings()
