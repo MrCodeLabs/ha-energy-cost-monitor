@@ -80,6 +80,19 @@ class AccountingTests(unittest.TestCase):
         self.assertEqual(summary.energy_kwh["import"], 0)
         self.assertEqual(summary.joint_coverage, 1)
 
+    def test_replacing_meter_with_same_source_after_restart_preserves_history(self):
+        for minute in range(16):
+            self.ingest(minute * 60, 100 + minute / 10)
+        old = self.engine.intervals(START, START + 900)
+        replacement = AccountingEngine(self.path, self.config, max_gap_seconds=120)
+        replacement.break_continuity()
+        # The small positive difference would look plausible to the old baseline.
+        self.ingest(960, 101.55, engine=replacement)
+        self.assertIsNone(replacement.intervals(START + 900, START + 1800)[0].energy_kwh["import"])
+        self.ingest(1020, 101.65, engine=replacement)
+        self.assertEqual(replacement.intervals(START, START + 900), old)
+        self.assertAlmostEqual(replacement.intervals(START + 900, START + 1800)[0].energy_kwh["import"], 0.1)
+
     def test_energy_crossing_boundary_is_prorated_and_conserved(self):
         self.ingest(870, 10)
         self.ingest(930, 10.2)

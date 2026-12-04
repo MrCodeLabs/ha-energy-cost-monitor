@@ -10,9 +10,17 @@ permissions:
 
 jobs:
   marketplace:
-    name: Install and upgrade on Home Assistant 2026.11
+    name: Install and upgrade on Home Assistant ${{ matrix.core }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - core: "2026.11.2"
+            image: ghcr.io/home-assistant/home-assistant@sha256:c6c1ca9931036bf3a2c4cc088d8db25dfea3b33935a5ecc83c40349462e2f69e
+          - core: "2026.12.0"
+            image: ghcr.io/home-assistant/home-assistant@sha256:c9919da0a62f34530d1c640e15c4ec145e86360e22c30d6c55fb59304824f6b6
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -20,5 +28,6 @@ jobs:
       - name: Exercise the Marketplace package on synthetic data
         env:
           ECM_LAB_GITHUB_TOKEN: ${{ github.token }}
-        # Published 0.1.0, pinned to the release tag's commit.
-        run: bash lab/run-marketplace.sh 3ed8c54f6ae2b36b8806861a64c1a2e70ebb056c "$GITHUB_SHA"
+          ECM_LAB_HA_IMAGE: ${{ matrix.image }}
+        # Published 0.1.1, pinned to the release tag's commit.
+        run: bash lab/run-marketplace.sh 0f4555d146707bd8792f08f493690dd6fba3fce2 "$GITHUB_SHA"

@@ -24,11 +24,11 @@ before replacing its component directory. Only one ECM entry is supported.
 1. In **Settings → Marketplace**, choose **Add from link**. Connect GitHub if
    prompted and add `https://github.com/MrCodeLabs/ha-energy-cost-monitor` as an
    **Integration**.
-2. Open **Energy Cost Monitor** and install **0.1.1**. Follow the restart prompt.
+2. Open **Energy Cost Monitor** and install **0.1.2**. Follow the restart prompt.
 3. Open **Settings → Devices & services → Add integration → Energy Cost Monitor**.
 
 On HA 2026.10.2, add the same URL under **HACS → Custom repositories**. Download
-**0.1.1** and restart HA.
+**0.1.2** and restart HA.
 [Home Assistant Marketplace instructions](https://www.home-assistant.io/integrations/marketplace/#custom-repositories)
 
 ## 3. Select sources and open the panel
@@ -81,7 +81,8 @@ instant supplier feed. Index results remain reference values.
 EV modes are observed, not commanded. Study warm-up ends only after its quality
 gates pass; a required missing daily reference keeps it waiting. Live testing
 verified warm-up and persistence; monthly/final reporting was tested with simulated
-time. Regional references cover Slovenia **2026 only**. Credit, payouts and a final
+time. Regional references cover Slovenia **2026–2027**. See the [2027 network-rate setup](slovenia-2027.md).
+Credit, payouts and a final
 amount payable are unfinished. HTML retains regional evidence; CSV currently
 exports energy/supply rows, not an equivalent full regional bill.
 
@@ -119,6 +120,9 @@ settings separately. This is not full HA recovery. See
   supplier's payable amount. Do not mark unverified inputs confirmed to hide gaps.
 
 ## 7. Updates, backups and removal
+
+[Replacing a meter with the same Home Assistant source](meter-replacement.md)
+describes the cutover and how to verify the retained history.
 
 Before updating, record the installed version and take a consistent HA backup with
 configuration and **both** private files: `.storage/energy_cost_monitor.sqlite3`

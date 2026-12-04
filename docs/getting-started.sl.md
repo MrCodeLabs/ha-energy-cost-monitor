@@ -25,11 +25,11 @@ vnos integracije na namestitev HA.
 1. V **Nastavitve → Marketplace** izberi **Add from link**. Po potrebi poveži
    GitHub in dodaj `https://github.com/MrCodeLabs/ha-energy-cost-monitor` kot
    **Integration**.
-2. Odpri **Energy Cost Monitor** in namesti **0.1.1**. Sledi pozivu za ponovni zagon.
+2. Odpri **Energy Cost Monitor** in namesti **0.1.2**. Sledi pozivu za ponovni zagon.
 3. Izberi **Nastavitve → Naprave in storitve → Dodaj integracijo → Energy Cost Monitor**.
 
 V HA 2026.10.2 dodaj isti naslov pod **HACS → Custom repositories**. Prenesi
-**0.1.1** in znova zaženi HA.
+**0.1.2** in znova zaženi HA.
 [Navodila za Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace/#custom-repositories)
 
 ## 3. Izbor virov in odpiranje plošče
@@ -82,7 +82,9 @@ ne potrjena dobaviteljeva formula.
 EV načini se opazujejo, ne krmilijo. Uvajanje študije se zaključi šele po uspešni
 kontroli kakovosti; manjkajoča zahtevana dnevna referenca ga zadrži. V živo sta
 preverjena uvajanje in ohranitev stanja, mesečna/končna poročila s simuliranim časom.
-Regionalni model velja samo za Slovenijo **2026**. Dobroimetje, izplačila in končni
+Regionalni model pokriva Slovenijo za leti **2026–2027**.
+[Nastavitev omrežnine za 2027](slovenia-2027.md).
+Dobroimetje, izplačila in končni
 znesek za plačilo še niso dokončani. HTML ohrani regionalne dokaze; CSV trenutno
 izvozi energijske/dobavne vrstice, ne enakovrednega celotnega regionalnega obračuna.
 
@@ -120,6 +122,9 @@ To ni obnova celotnega HA.
   Nepreverjenih postavk ne potrjuj samo zato, da izgine opozorilo.
 
 ## 7. Posodobitve, kopije in odstranitev
+
+[Postopek zamenjave števca z istim virom HA](meter-replacement.md#kratek-postopek)
+opisuje prehod in preverjanje ohranjene zgodovine.
 
 Pred posodobitvijo zapiši nameščeno različico in naredi konsistentno kopijo HA s konfiguracijo
 ter **obema** zasebnima datotekama: `.storage/energy_cost_monitor.sqlite3` in

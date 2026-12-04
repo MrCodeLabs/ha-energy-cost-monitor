@@ -4,7 +4,7 @@ import unittest
 from dataclasses import replace
 from datetime import datetime
 from zoneinfo import ZoneInfo
-from energy_cost_monitor.regional import block_2026, regional_bill, validate_regional
+from energy_cost_monitor.regional import block_2026, block_2027, regional_bill, validate_regional
 from energy_cost_monitor.accounting import Interval
 
 
@@ -167,3 +167,42 @@ class RegionalTests(unittest.TestCase):
         self.assertEqual(block_2026(datetime(2026, 11, 1, 7)), "2")
         self.assertEqual(block_2026(datetime(2026, 4, 6, 7)), "3")
         self.assertEqual(block_2026(datetime(2026, 6, 8, 7)), "2")
+
+    def test_2027_official_hour_table_in_each_season_and_day_type(self):
+        examples = (
+            (datetime(2027, 1, 4), "333333111111222221112233"),
+            (datetime(2027, 1, 1), "444444333333444443333344"),
+            (datetime(2027, 3, 30), "555555333333444443333355"),
+            (datetime(2027, 3, 29), "555555444444555554444455"),
+        )
+        for day, expected in examples:
+            with self.subTest(day=day):
+                self.assertEqual("".join(block_2027(day.replace(hour=h)) for h in range(24)), expected)
+
+    def test_2027_tariff_reference_and_cross_year_billing(self):
+        old, = config()
+        new = {
+            **old, "calendar": "si_2027", "from": "2027-01-01", "until": "2027-03-01",
+            "energy": dict(zip("12345", ("0.02174", "0.02114", "0.01969", "0.01626", "0.01886"))),
+            "power": dict(zip("12345", ("2.26759", "1.86803", "0.68853", "0.17385", "0.00544"))),
+        }
+        january = self.bill("2027-01-01", "2027-02-01", [new])
+        self.assertEqual(january["components"]["network_power_net"], "10.00")
+        # 20 working days and 11 non-working days, at 1 kWh per quarter.
+        self.assertEqual(january["components"]["network_energy_net"], "58.92")
+        self.assertIsNotNone(january["total_gross"])
+        mixed = self.bill("2026-12-31", "2027-01-02", [old, new])
+        self.assertEqual(mixed["calendars"], ["si_2026", "si_2027"])
+        self.assertIsNotNone(mixed["total_gross"])
+        self.assertNotIn("regional_validity", mixed["missing"])
+        with self.assertRaisesRegex(ValueError, "unsupported_regional_calendar_validity"):
+            validate_regional([{**new, "from": "2026-12-31"}])
+
+    def test_low_season_does_not_require_block_two_power_in_2027(self):
+        version, = config()
+        version.update(calendar="si_2027", **{"from": "2027-03-01", "until": "2027-11-01"})
+        version["agreed_kw"]["2"] = None
+        version["power"]["2"] = None
+        may = self.bill("2027-05-01", "2027-06-01", [version])
+        self.assertEqual(may["components"]["network_power_net"], "6.00")
+        self.assertIsNotNone(may["total_gross"])

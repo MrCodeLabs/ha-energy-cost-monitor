@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 30 November 2026. Current release [0.1.1](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.1.1).
+Updated 4 December 2026. Current release [0.1.2](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.1.2).
 Start with the [user guide](docs/getting-started.md)
 ([Slovenščina](docs/getting-started.sl.md)).
 
@@ -12,10 +12,12 @@ Start with the [user guide](docs/getting-started.md)
   Slovenian guides, and a documented update and recovery path.
 - [x] Development verification for a study across 1 January. Both SQLite stores
   restore into fresh files, and existing reports survive without duplicates.
-- [ ] Confirm the next live study report and validate a dated Slovenian 2027
-  ruleset against official tariffs and synthetic reference invoices.
+- [x] Add the Slovenian 2027 calendar and verify a synthetic bill with official network rates.
+- [ ] Confirm the next live study reports.
+- [x] [Document and test a new counter baseline](docs/meter-replacement.md) when the configured entity is retained.
 - [ ] Rehearse a clean setup with a new user and restore a full HAOS backup.
-- [ ] Implement versioned meter replacement with explicit counter boundaries.
+- [x] Document and test [meter replacement with a stable source ID](docs/meter-replacement.md).
+- [ ] Implement versioned migration to a different source identity.
 - [ ] Verify a wider HA compatibility range and prepare default-catalog review.
 - [ ] Reconcile invoice components, credit carry-forward and payouts separately.
 
