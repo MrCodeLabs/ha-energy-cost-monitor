@@ -20,6 +20,12 @@ SCALARS = (
 )
 ZERO = Decimal(0)
 EXCISE_BASES = ("import", "net_import")
+CALENDAR_YEARS = {"si_2026": 2026, "si_2027": 2027}
+HIGH_SEASON = (11, 12, 1, 2)
+WORK_FREE = frozenset({
+    (1, 1), (1, 2), (2, 8), (4, 27), (5, 1), (5, 2), (6, 25),
+    (8, 15), (10, 31), (11, 1), (12, 25), (12, 26),
+})
 
 
 def validate_regional(config):
@@ -54,11 +60,9 @@ def validate_regional(config):
         if first >= last or (previous and first < previous):
             raise ValueError("overlapping_regional_versions")
         previous = last
-        if (
-            version["calendar"] != "si_2026"
-            or first < date(2026, 1, 1)
-            or last > date(2027, 1, 1)
-        ):
+        calendar_id = version["calendar"]
+        year = CALENDAR_YEARS.get(calendar_id) if isinstance(calendar_id, str) else None
+        if year is None or first < date(year, 1, 1) or last > date(year + 1, 1, 1):
             raise ValueError("unsupported_regional_calendar_validity")
         if (
             type(version["confirmed"]) is not bool
@@ -90,27 +94,36 @@ def block_2026(local):
     if local.year != 2026:
         raise ValueError("unsupported_calendar_year")
     # Official 2026 work-free calendar. Easter Monday is 6 April in this year.
-    holidays = {
-        (1, 1),
-        (1, 2),
-        (2, 8),
-        (4, 6),
-        (4, 27),
-        (5, 1),
-        (5, 2),
-        (6, 25),
-        (8, 15),
-        (10, 31),
-        (11, 1),
-        (12, 25),
-        (12, 26),
-    }
-    working = local.weekday() < 5 and (local.month, local.day) not in holidays
+    working = local.weekday() < 5 and (local.month, local.day) not in WORK_FREE | {(4, 6)}
     hour = local.hour
     rank = 0 if 7 <= hour < 14 or 16 <= hour < 20 else 1 if 6 <= hour < 22 else 2
     return str(
-        (1 if local.month in (11, 12, 1, 2) else 2) + (0 if working else 1) + rank
+        (1 if local.month in HIGH_SEASON else 2) + (0 if working else 1) + rank
     )
+
+
+def block_2027(local):
+    if local.year != 2027:
+        raise ValueError("unsupported_calendar_year")
+    # Priloga 2, 3. poglavje, Uradni list RS 2723/2025. Easter Monday is 29 March.
+    working = local.weekday() < 5 and (local.month, local.day) not in WORK_FREE | {(3, 29)}
+    hour = local.hour
+    high = local.month in HIGH_SEASON
+    if high and working:
+        if 6 <= hour < 12 or 17 <= hour < 20:
+            return "1"
+        return "2" if 6 <= hour < 22 else "3"
+    peak = 6 <= hour < 12 or 17 <= hour < 22
+    if high:
+        return "3" if peak else "4"
+    if not working:
+        return "4" if peak else "5"
+    if peak:
+        return "3"
+    return "4" if 12 <= hour < 17 else "5"
+
+
+BLOCK_BY_CALENDAR = {"si_2026": block_2026, "si_2027": block_2027}
 
 
 def regional_bill(intervals, supply, versions, *, start, end, export_enabled):
@@ -119,6 +132,7 @@ def regional_bill(intervals, supply, versions, *, start, end, export_enabled):
     zone = ZoneInfo("Europe/Ljubljana")
     components, known, missing, exceedances = {}, set(), set(), {}
     net_excise = {}
+    calendars = set()
 
     def add(key, value):
         if value is None:
@@ -152,7 +166,9 @@ def regional_bill(intervals, supply, versions, *, start, end, export_enabled):
             continue
         if not version["confirmed"]:
             missing.add("unconfirmed_regional_settings")
-        b = block_2026(local)
+        calendar_id = version["calendar"]
+        calendars.add(calendar_id)
+        b = BLOCK_BY_CALENDAR[calendar_id](local)
         row = priced[interval.start]
         vat = num(version, "vat")
         taxed("supply_net", row["import_cost"], vat)
@@ -200,11 +216,10 @@ def regional_bill(intervals, supply, versions, *, start, end, export_enabled):
             / Decimal(str(tomorrow.timestamp() - midnight.timestamp()))
             / Decimal(calendar.monthrange(local.year, local.month)[1])
         )
-        active = (
-            ("1", "2", "3", "4")
-            if local.month in (11, 12, 1, 2)
-            else ("2", "3", "4", "5")
-        )
+        if local.month in HIGH_SEASON:
+            active = ("1", "2", "3", "4")
+        else:
+            active = ("3", "4", "5") if calendar_id == "si_2027" else ("2", "3", "4", "5")
         for active_block in active:
             taxed(
                 "network_power_net",
@@ -311,6 +326,7 @@ def regional_bill(intervals, supply, versions, *, start, end, export_enabled):
         "missing": sorted(missing),
         "payment": None,
         "status": "reference estimate from HA measurements",
-        "calendar": "si_2026",
+        "calendar": next(iter(calendars)) if len(calendars) == 1 else None,
+        "calendars": sorted(calendars),
         "source_versions": versions,
     }

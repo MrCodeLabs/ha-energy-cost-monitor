@@ -20,5 +20,5 @@ jobs:
       - name: Exercise the Marketplace package on synthetic data
         env:
           ECM_LAB_GITHUB_TOKEN: ${{ github.token }}
-        # Published 0.1.0, pinned to the release tag's commit.
-        run: bash lab/run-marketplace.sh 3ed8c54f6ae2b36b8806861a64c1a2e70ebb056c "$GITHUB_SHA"
+        # Published 0.1.1, pinned to the release tag's commit.
+        run: bash lab/run-marketplace.sh 0f4555d146707bd8792f08f493690dd6fba3fce2 "$GITHUB_SHA"

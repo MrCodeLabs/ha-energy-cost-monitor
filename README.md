@@ -5,7 +5,7 @@
 # Energy Cost Monitor for Home Assistant
 
 [![Marketplace: Custom repository](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/#custom-repositories)
-[![0.1.1](https://img.shields.io/badge/release-0.1.1-007ec6.svg)](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.1.1)
+[![0.1.2](https://img.shields.io/badge/release-0.1.2-007ec6.svg)](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.1.2)
 [![License: MIT](https://img.shields.io/badge/license-MIT-97CA00.svg)](LICENSE)
 [![Support via Revolut](https://img.shields.io/badge/Revolut-support-007ec6.svg?logo=revolut&logoColor=white)](https://revolut.me/alesvucina)
 [![Support via PayPal](https://img.shields.io/badge/PayPal-support-007ec6.svg?logo=paypal&logoColor=white)](https://paypal.me/AlesVucina)
@@ -23,13 +23,11 @@ Use HACS on Home Assistant 2026.10.2.
 **[Start here: installation and user guide](docs/getting-started.md)** ·
 **[Slovenska navodila](README.sl.md)**
 
-## What's new in 0.1.1
+## What's new in 0.1.2
 
-- View this month, the previous month or up to 31 calendar days in the Home Assistant time zone.
-- See why a cost estimate is partial and open the relevant settings from the overview.
-- Keep the last cost view visible during a refresh failure, with its refresh time.
+- Use the Slovenian 2027 tariff calendar and official group 0 network-rate preset. Confirm the other charges in your profile. [2027 setup](docs/slovenia-2027.md).
 
-[Release notes](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.1.1) ·
+[Release notes](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.1.2) ·
 [Changelog](CHANGELOG.md)
 
 Previous releases are listed in [GitHub Releases](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases).
@@ -39,7 +37,7 @@ Previous releases are listed in [GitHub Releases](https://github.com/MrCodeLabs/
 - Guided sensor selection; solar, battery, EV and heat-pump sources are optional.
 - An automatic admin sidebar panel with pricing, profile and report forms.
 - Effective-dated import/export prices, subscriptions and optional reference prices.
-- EV counter-session settings, observed modes, Slovenian 2026 regional references
+- EV counter-session settings, observed modes, Slovenian 2026–2027 regional references
   and study warm-up/monthly/final reporting.
 - Guided import of a supported legacy Energy Cost Monitor SQLite copy.
 
@@ -56,8 +54,8 @@ SQLite recovery and rollback with synthetic data. Earlier HACS acceptance on
 Use the [upgrade and recovery instructions](docs/getting-started.md#7-updates-backups-and-removal)
 for an existing installation.
 
-Regional estimates cover Slovenia's 2026 rules. Invoice reconciliation, credit
-carry-forward, payouts, 2027 rules and full HAOS restore are outside the verified
+Regional estimates cover Slovenia's 2026–2027 rules. Invoice reconciliation, credit
+carry-forward, payouts and full HAOS restore are outside the verified
 scope of this release.
 
 ## Privacy and help

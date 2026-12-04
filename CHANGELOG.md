@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.2 — 4 December 2026
+
+- Add the Slovenian 2027 network-charge calendar and the official group 0
+  15-minute network-rate preset. Confirm the household's agreed powers,
+  levies, excise and taxes separately.
+- Apply each interval's dated calendar and rates in views and new reports
+  spanning 2026 and 2027. Existing frozen reports retain their original data.
+- Document replacing a meter while keeping the configured Home Assistant entity
+  and preserving the ledger. Verify the fresh baseline across a restart.
+
 ## 0.1.1 — 30 November 2026
 
 - View this month, the previous month or a date range of up to 31 calendar days

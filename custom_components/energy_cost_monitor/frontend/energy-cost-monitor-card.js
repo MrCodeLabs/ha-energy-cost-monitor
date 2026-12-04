@@ -1,5 +1,9 @@
 /* English source messages; Slovenian translation selected from the HA user language. */
 const ECM_SL = {
+  "Slovenian calendar": "Slovenski koledar",
+  "Add official 2027 network rates (group 0)": "Dodaj uradne postavke omrežnine 2027 (skupina 0)",
+  "For group 0 with 15-minute metering. Enter your agreed power, taxes and other charges separately.": "Za skupino 0 s 15-minutnimi meritvami. Dogovorjeno moč, davke in druge dajatve vnesi posebej.",
+  "Enter effective rates excluding VAT. Include any reductions that apply to the validity period. Blank means unknown.": "Vnesi veljavne postavke brez DDV z upoštevanimi znižanji za izbrano obdobje. Prazno pomeni neznano.",
   "This month": "Ta mesec",
   "Previous month": "Prejšnji mesec",
   "Choose dates": "Izberi datume",
@@ -465,6 +469,31 @@ const REGIONAL_GAPS = new Map([
 ]);
 
 const METER_SETTINGS = "/config/integrations/integration/energy_cost_monitor";
+
+function emptyRegionalPeriod() {
+  const blank = () => Object.fromEntries(["1", "2", "3", "4", "5"].map(block => [block, null]));
+  return {
+    from:"", until:"", source:"", confirmed:false, calendar:"si_2026",
+    energy:blank(), power:blank(), agreed_kw:blank(), excess_mode:"unknown",
+    vat:null, export_vat:null, operator_kwh:null, efficiency_kwh:null, excise_kwh:null,
+    renewables_kw:null, renewables_kw_month:null, excess_factor:null,
+  };
+}
+
+function regionalNetworkRates2027() {
+  // Agencija za energijo, combined transmission and distribution for group 0.
+  return [
+    ["2027-01-01", "2027-03-01", "2.26759"],
+    ["2027-03-01", "2027-11-01", "3.23942"],
+    ["2027-11-01", "2028-01-01", "2.91547"],
+  ].map(([from, until, blockOne]) => ({
+    ...emptyRegionalPeriod(), from, until, calendar:"si_2027",
+    source:"Agencija za energijo · https://www.uro.si/documents/d/guest/tp_od_1_1_2027_do_31_12_2027",
+    energy:{"1":"0.02174","2":"0.02114","3":"0.01969","4":"0.01626","5":"0.01886"},
+    power:{"1":blockOne,"2":"1.86803","3":"0.68853","4":"0.17385","5":"0.00544"},
+    excess_factor:"1.05",
+  }));
+}
 
 function amount(value) {
   if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return null;
@@ -1531,10 +1560,19 @@ class EnergyCostMonitorCard extends HTMLElement {
     const regional=this._node("details",undefined,card,"panel-row");
     regional.id = "ecm-settings-regional"; regional.open = expanded.has(regional.id);
     this._node("summary",this._t("Network charges, levies and VAT"),regional);
-    this._node("p",this._t("SI 2026 calendar. Enter effective rates excluding VAT and their validity periods. Enter rates with applicable reductions included. Blank means unknown. Connection power is not agreed block power."),regional);
+    this._node("p", this._t("Enter effective rates excluding VAT. Include any reductions that apply to the validity period. Blank means unknown."), regional);
+    const publicRates = this._button(this._t("Add official 2027 network rates (group 0)"), regional, () => {
+      (draft.regional ||= []).push(...regionalNetworkRates2027());
+      touch(); this._render();
+    });
+    publicRates.id = "ecm-regional-add-si-2027";
+    publicRates.disabled = (draft.regional ?? []).some(period => period.calendar === "si_2027");
+    this._node("small", this._t("For group 0 with 15-minute metering. Enter your agreed power, taxes and other charges separately."), regional, "muted");
     for(const [index,version] of (draft.regional || []).entries()) {
       const box=this._node("fieldset",undefined,regional);this._node("legend",this._t`Version ${index+1}`,box);
       const basics = this._node("div",undefined,box,"field-grid");
+      this._select(basics,this._t("Slovenian calendar"),version.calendar,[["si_2026","2026"],["si_2027","2027"]],
+        value=>{version.calendar=value;touch();});
       for(const [key,label,type] of [["from",this._t("Valid from"),"date"],["until",this._t("Valid until (exclusive)"),"date"],["source",this._t("Rate source"),"text"],["confirmed",this._t("Rates checked against a valid contract/invoice"),"checkbox"]])
         this._field(basics,label,version[key],type,v=>{version[key]=v;touch();});
       const blocks = this._node("details",undefined,box,"advanced-fields");
@@ -1559,9 +1597,7 @@ class EnergyCostMonitorCard extends HTMLElement {
       this._button(this._t("Remove version from draft"),box,()=>{draft.regional.splice(index,1);if(!draft.regional.length)delete draft.regional;touch();this._render();});
     }
     this._button(this._t("Add rate period"),regional,()=>{
-      const blank=()=>Object.fromEntries(["1","2","3","4","5"].map(k=>[k,null]));
-      (draft.regional ||= []).push({from:"",until:"",source:"",confirmed:false,calendar:"si_2026",energy:blank(),power:blank(),agreed_kw:blank(),excess_mode:"unknown",
-        vat:null,export_vat:null,operator_kwh:null,efficiency_kwh:null,excise_kwh:null,renewables_kw:null,renewables_kw_month:null,excess_factor:null});
+      (draft.regional ||= []).push(emptyRegionalPeriod());
       touch();this._render();
     });
     const actions = this._node("div",undefined,card,"actions editor-actions");

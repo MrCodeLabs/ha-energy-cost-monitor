@@ -24,6 +24,15 @@ const edit=(card,id,value)=>{const input=control(card,"input",id);input.value=va
 const data={start:0,end:900,sessions:[],comparison:null,latest_sample:null};
 const profiles={active:null,versions:[]};
 (async()=>{
+  const rates2027 = context.regionalNetworkRates2027();
+  assert.equal(rates2027.map(period=>period.power["1"]).join(), "2.26759,3.23942,2.91547");
+  assert.equal(rates2027[0].from, "2027-01-01");
+  assert.equal(rates2027[0].until, rates2027[1].from);
+  assert.equal(rates2027[1].until, rates2027[2].from);
+  assert.equal(rates2027[2].until, "2028-01-01");
+  assert(rates2027.every(period=>period.calendar==="si_2027" && period.vat===null &&
+    !period.confirmed && Object.values(period.agreed_kw).every(value=>value===null)));
+
   const card=new Card();card.setConfig({});card._connected=true;
   let calls=0;
   card._hass={callApi:async(method,action)=>{calls++;return action.includes('/view')?data:action.endsWith('/profiles')?profiles:[];}};

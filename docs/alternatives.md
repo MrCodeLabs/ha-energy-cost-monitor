@@ -1,5 +1,19 @@
 # Existing solutions and project rationale
 
+## Slovenian network estimates for 2027, 4 December 2026
+
+[Dynamic Energy Cost](https://github.com/martinarva/dynamic_energy_cost)
+and [Powercalc cost sensors](https://docs.powercalc.nl/sensor-types/cost-sensor/)
+provide cost sensors. The reviewed [Dynamic Energy Cost import/export request](https://github.com/martinarva/dynamic_energy_cost/issues/243)
+and [Powercalc price work](https://github.com/bramstroker/homeassistant-powercalc/pull/4262)
+concern sensor pricing. Their related [reserve-revenue frontend](https://github.com/martinarva/MFFR-Profit-Tracker)
+and [device library](https://github.com/bramstroker/powercalc-library-ui) serve
+different workflows. Energy Cost Monitor needs effective-dated Slovenian
+network estimates within its versioned profiles and frozen study reports.
+The calendar and preset derive from official public tariff data.
+[Methodology](https://pisrs.si/api/datoteke/integracije/365395799#page=8) ·
+[2027 tariff table](https://www.uro.si/documents/d/guest/tp_od_1_1_2027_do_31_12_2027)
+
 ## Billing periods and missing inputs, 30 November 2026
 
 The [Home Assistant Energy date selector](https://www.home-assistant.io/dashboards/energy/)
