@@ -5,7 +5,7 @@
 # Energy Cost Monitor for Home Assistant
 
 [![Marketplace: Custom repository](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/#custom-repositories)
-[![0.1.2](https://img.shields.io/badge/release-0.1.2-007ec6.svg)](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.1.2)
+[![0.2.0](https://img.shields.io/badge/release-0.2.0-007ec6.svg)](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.2.0)
 [![License: MIT](https://img.shields.io/badge/license-MIT-97CA00.svg)](LICENSE)
 [![Support via Revolut](https://img.shields.io/badge/Revolut-support-007ec6.svg?logo=revolut&logoColor=white)](https://revolut.me/alesvucina)
 [![Support via PayPal](https://img.shields.io/badge/PayPal-support-007ec6.svg?logo=paypal&logoColor=white)](https://paypal.me/AlesVucina)
@@ -23,11 +23,11 @@ Use HACS on Home Assistant 2026.10.2.
 **[Start here: installation and user guide](docs/getting-started.md)** ·
 **[Slovenska navodila](README.sl.md)**
 
-## What's new in 0.1.2
+## What's new in 0.2.0
 
-- Use the Slovenian 2027 tariff calendar and official group 0 network-rate preset. Confirm the other charges in your profile. [2027 setup](docs/slovenia-2027.md).
+- Compare one closed Slovenian calendar month with the received invoice in **Reports → Invoice comparison**. Review kWh and charges, then save or export a comparison with its price version. [Invoice comparison](docs/getting-started.md#monthly-invoice-comparison)
 
-[Release notes](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.1.2) ·
+[Release notes](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.2.0) ·
 [Changelog](CHANGELOG.md)
 
 Previous releases are listed in [GitHub Releases](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases).
@@ -54,9 +54,9 @@ SQLite recovery and rollback with synthetic data. Earlier HACS acceptance on
 Use the [upgrade and recovery instructions](docs/getting-started.md#7-updates-backups-and-removal)
 for an existing installation.
 
-Regional estimates cover Slovenia's 2026–2027 rules. Invoice reconciliation, credit
-carry-forward, payouts and full HAOS restore are outside the verified
-scope of this release.
+Regional estimates cover Slovenia's 2026–2027 rules. The invoice comparison uses
+manual amounts and synthetic verification. Credit carry-forward, payouts and
+full HAOS restore remain open.
 
 ## Privacy and help
 

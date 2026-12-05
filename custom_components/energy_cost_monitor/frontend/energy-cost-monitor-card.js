@@ -1,5 +1,37 @@
 /* English source messages; Slovenian translation selected from the HA user language. */
 const ECM_SL = {
+  "Invoice comparison": "Primerjava z računom",
+  "Billing month": "Obračunski mesec",
+  "Price version": "Različica cenika",
+  "Choose an offer": "Izberi ponudbo",
+  "Choose a closed calendar month in Slovenia. Enter the amounts from the same month. Use net EUR except on the VAT lines. Enter export credit as a positive amount when it is paid to you. Leave unknown lines blank.": "Izberi zaključen koledarski mesec v Sloveniji in vnesi zneske za isti mesec. Zneske vnesi brez DDV, razen pri postavkah DDV. Plačilo za oddano energijo vnesi kot pozitiven znesek, kadar ga prejmeš. Neznane postavke pusti prazne.",
+  "Set up an offer in Prices to compare an invoice.": "Za primerjavo računa najprej nastavi ponudbo v razdelku Cene.",
+  "Enter at least one valid amount. Use up to three decimals for kWh and two for EUR.": "Vnesi vsaj eno veljavno vrednost. Za kWh uporabi do tri decimalna mesta, za EUR pa do dve.",
+  "Imported energy": "Prevzeta energija",
+  "Exported energy": "Oddana energija",
+  "Compare invoice": "Primerjaj račun",
+  "Save comparison": "Shrani primerjavo",
+  "Comparison saved.": "Primerjava je shranjena.",
+  "Could not load invoice comparisons.": "Primerjav z računi ni bilo mogoče naložiti.",
+  "Could not compare the invoice. Check the month, offer and amounts.": "Računa ni bilo mogoče primerjati. Preveri mesec, ponudbo in zneske.",
+  "Could not save this preview. Compare the invoice again.": "Predogleda ni bilo mogoče shraniti. Znova primerjaj račun.",
+  "Saved invoice comparisons": "Shranjene primerjave z računi",
+  "No saved invoice comparisons.": "Shranjene primerjave z računi še niso na voljo.",
+  "Open comparison": "Odpri primerjavo",
+  "Close comparison": "Zapri primerjavo",
+  "Invoice amount": "Znesek z računa",
+  "Estimate": "Ocena",
+  "Invoice minus estimate": "Račun minus ocena",
+  "Line item": "Postavka",
+  "Estimate quality": "Kakovost ocene",
+  "Partial estimate": "Delna ocena",
+  "Reference estimate": "Referenčna ocena",
+  "Full coverage": "Polna pokritost",
+  "Missing measurement, rate or setting for this line": "Za postavko manjka meritev, cena ali nastavitev",
+  "VAT calculation needs complete supply costs": "Izračun DDV zahteva popolne stroške dobave",
+  "Export metering is unavailable": "Meritve oddaje niso na voljo",
+  "Reference price": "Referenčna cena",
+  "{0} · price version {1}": "{0} · različica cenika {1}",
   "Slovenian calendar": "Slovenski koledar",
   "Add official 2027 network rates (group 0)": "Dodaj uradne postavke omrežnine 2027 (skupina 0)",
   "For group 0 with 15-minute metering. Enter your agreed power, taxes and other charges separately.": "Za skupino 0 s 15-minutnimi meritvami. Dogovorjeno moč, davke in druge dajatve vnesi posebej.",
@@ -417,6 +449,10 @@ const ECM_STYLES = `
   .review { display: grid; gap: 6px; margin: 10px 0; }
   .review div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; border-bottom: 1px solid var(--ecm-border); padding-bottom: 5px; }
   .review dd { margin: 0; }
+  .invoice-table { overflow-x: auto; margin: 8px 0; }
+  .invoice-table table { width: 100%; min-width: 31rem; border-collapse: collapse; }
+  .invoice-table :is(th, td) { text-align: start; padding: 8px; border-bottom: 1px solid var(--ecm-border); vertical-align: top; }
+  .invoice-table td small { display: block; }
   @container (max-width: 760px) {
     .pricing-grid { grid-template-columns: minmax(0, 1fr); }
   }
@@ -466,6 +502,19 @@ const REGIONAL_GAPS = new Map([
   ["excess_coverage", "Missing measurements or agreed power for excess power"],
   ["excess_partial_month", "Excess power needs a complete calendar month"],
   ["excess_midmonth_configuration_change", "Excess power settings change during the month"],
+]);
+
+const INVOICE_FIELDS = new Map([
+  ["import_kwh", "Imported energy"], ["export_kwh", "Exported energy"], ...REGIONAL_COMPONENTS,
+]);
+
+const INVOICE_GAPS = new Map([
+  ...SUPPLY_GAPS, ...REGIONAL_GAPS,
+  ["missing_component_input", "Missing measurement, rate or setting for this line"],
+  ["incomplete_supply", "VAT calculation needs complete supply costs"],
+  ["export_not_configured", "Export metering is unavailable"],
+  ["reference_import_price", "Reference price"], ["reference_export_price", "Reference price"],
+  ["reference_subscription", "Reference price"],
 ]);
 
 const METER_SETTINGS = "/config/integrations/integration/energy_cost_monitor";
@@ -663,7 +712,7 @@ class EnergyCostMonitorCard extends HTMLElement {
   }
   _poll() {
     // Do not collapse open forms or replace their focused controls on a timer.
-    if (["profiles", "pricing", "settings", "history"].includes(this._tab) ||
+    if (["profiles", "pricing", "settings", "history", "invoices"].includes(this._tab) ||
         (this._tab === "study" && !["warmup", "running"].includes(this._study?.state))) return;
     return this._refresh();
   }
@@ -741,7 +790,7 @@ class EnergyCostMonitorCard extends HTMLElement {
     this._node("h2", this._config?.title || "Energy Cost Monitor", header);
     const nav = this._node("nav", undefined, header);
     nav.setAttribute("aria-label", "Energy Cost Monitor");
-    const group = {profiles: "settings", history: "settings", study: "reports"}[this._tab] ?? this._tab;
+    const group = {profiles: "settings", history: "settings", study: "reports", invoices: "reports"}[this._tab] ?? this._tab;
     for (const [tab, label] of [["overview", "Overview"], ["pricing", "Prices"], ["sessions", "Charging"], ["reports", "Reports"], ["settings", "Settings"]]) {
       this._navigationButton(nav, tab, label, group);
     }
@@ -750,7 +799,8 @@ class EnergyCostMonitorCard extends HTMLElement {
       this._renderPeriod(card);
     } else {
       const toolbar = this._node("div", undefined, card, "toolbar");
-      const heading = {pricing: "Electricity prices", settings: "Settings", profiles: "Settings", history: "Settings", study: "Reports"}[this._tab];
+      const heading = {pricing: "Electricity prices", settings: "Settings", profiles: "Settings", history: "Settings",
+        study: "Reports", invoices: "Reports"}[this._tab];
       this._node("h3", this._t(heading), toolbar);
       if (this._tab === "pricing" && this._data) {
         const add = this._button(this._t("Add offer"), toolbar, () => this._openOffer());
@@ -766,7 +816,8 @@ class EnergyCostMonitorCard extends HTMLElement {
     }
     if(this._notice) this._node("p",this._t(this._notice),card,"muted").setAttribute("role","status");
     const data=this._data;
-    if (!data) this._node("p", this._t("Waiting for data …"), card);
+    if (this._tab === "invoices") this._invoiceForm(card);
+    else if (!data) this._node("p", this._t("Waiting for data …"), card);
     else if(this._tab==="history") { this._historyForm(this._node("section",undefined,card,"panel"));
     } else if(this._tab==="pricing") { this._pricingForm(card, expanded);
     } else if(this._tab==="settings") { this._settingsForm(this._node("section",undefined,card,"panel"), expanded);
@@ -856,6 +907,7 @@ class EnergyCostMonitorCard extends HTMLElement {
     this._tab = tab;
     this._error = null;
     this._notice = null;
+    if (tab === "invoices") return this._loadInvoices();
     this._render();
   }
 
@@ -864,11 +916,207 @@ class EnergyCostMonitorCard extends HTMLElement {
     const nav = this._node("nav", undefined, parent, "section-nav actions");
     nav.setAttribute("aria-label", this._t(group === "settings" ? "Settings" : "Reports"));
     const pages = group === "settings" ? [["settings","Billing and EV"],["profiles","Price versions"],["history","History import"]] :
-      [["reports","Saved reports"], ["study","Study settings"]];
+      [["reports","Saved reports"], ["invoices","Invoice comparison"], ["study","Study settings"]];
     for (const [tab, label] of pages) this._navigationButton(nav, tab, label, this._tab, "section");
     if (group === "settings") {
       const sources = this._node("a", this._t("Meter sources"), nav);
       sources.href = METER_SETTINGS;
+    }
+  }
+
+  async _loadInvoices() {
+    if (this._invoiceLoading || this._invoiceBusy) {
+      this._render();
+      return;
+    }
+    this._invoiceLoading = true;
+    this._invoiceError = null;
+    this._render();
+    const [profiles, invoices] = await Promise.allSettled([
+      this._api("GET", "profiles"), this._api("GET", "invoices"),
+    ]);
+    if (profiles.status === "fulfilled") this._profiles = profiles.value;
+    if (invoices.status === "fulfilled") this._invoices = invoices.value;
+    if (profiles.status === "rejected" || invoices.status === "rejected") {
+      this._invoiceError = "Could not load invoice comparisons.";
+    }
+    this._invoiceLoading = false;
+    if (this._tab === "invoices") this._render();
+  }
+
+  _invoiceForm(card) {
+    const panel = this._node("section", undefined, card, "panel");
+    this._node("h4", this._t("Invoice comparison"), panel);
+    if (this._invoiceError) {
+      this._node("p", this._t(this._invoiceError), panel, "error").setAttribute("role", "status");
+    }
+    const versions = this._profiles?.versions ?? [];
+    if (this._invoiceLoading) {
+      this._node("p", this._t("Waiting for data …"), panel, "muted");
+    } else if (!versions.length) {
+      this._node("p", this._t("Set up an offer in Prices to compare an invoice."), panel);
+    } else {
+      this._node("p", this._t("Choose a closed calendar month in Slovenia. Enter the amounts from the same month. Use net EUR except on the VAT lines. Enter export credit as a positive amount when it is paid to you. Leave unknown lines blank."), panel);
+      const thisMonth = localDateTime(Date.now(), "Europe/Ljubljana").slice(0, 7);
+      const lastMonth = shiftDay(thisMonth + "-01", -1).slice(0, 7);
+      const draft = this._invoiceDraft ??= {month:lastMonth, profile_id:this._profiles.active ?? versions[0].id, offer_id:"", amounts:{}};
+      const version = versions.find(item => draft.profile_id === item.id) ?? versions[0];
+      draft.profile_id = version.id;
+      const offers = version.profile.scenarios;
+      if (!offers.some(offer => offer.id === draft.offer_id)) draft.offer_id = offers.length === 1 ? offers[0].id : "";
+      const controls = [];
+      const form = this._node("div", undefined, panel, "field-grid");
+      const previewArea = this._node("div");
+      const discardPreview = () => {
+        this._invoicePreview = null;
+        previewArea.replaceChildren();
+      };
+      const month = this._field(form, this._t("Billing month"), draft.month, "month", value => {
+        draft.month = value;
+        discardPreview();
+      });
+      month.id = "ecm-invoice-month";
+      month.max = lastMonth;
+      month.placeholder = "YYYY-MM";
+      const pricing = this._select(form, this._t("Price version"), draft.profile_id, versions.map(item => [item.id,
+        `${this._profileLabel(item.profile)} · ${this._time(item.created)} · ${item.id.slice(0, 8)}`,
+      ]), value => {
+        draft.profile_id = value;
+        discardPreview();
+        this._render();
+      });
+      pricing.id = "ecm-invoice-price-version";
+      const offer = this._select(form, this._t("Choose an offer"), draft.offer_id,
+        [["", this._t("Choose an offer")], ...offers.map(item => [item.id, this._offerLabel(version.profile, item.id)])], value => {
+          draft.offer_id = value;
+          discardPreview();
+        });
+      offer.id = "ecm-invoice-offer";
+      controls.push(month, pricing, offer);
+      const fields = this._node("div", undefined, panel, "field-grid");
+      for (const [key, label] of INVOICE_FIELDS) {
+        const field = this._field(fields, this._t(label), draft.amounts[key], "text", value => {
+          draft.amounts[key] = value;
+          discardPreview();
+        }, key.endsWith("_kwh") ? "kWh" : "EUR");
+        field.id = "ecm-invoice-" + key;
+        field.maxLength = 48;
+        controls.push(field);
+      }
+      for (const field of controls) field.disabled = Boolean(this._invoiceBusy);
+      const actions = this._node("div", undefined, panel, "actions editor-actions");
+      const compare = this._button(this._t("Compare invoice"), actions, () => this._submitInvoice());
+      compare.id = "ecm-invoice-preview";
+      compare.disabled = Boolean(this._invoiceBusy);
+      compare.className = "primary";
+      panel.append(previewArea);
+      if (this._invoicePreview) {
+        this._invoiceTable(previewArea, this._invoicePreview.report);
+        const save = this._button(this._t("Save comparison"), previewArea, () => this._submitInvoice(this._invoicePreview?.id));
+        save.id = "ecm-invoice-save";
+        save.disabled = Boolean(this._invoiceBusy);
+      }
+    }
+    const saved = this._node("section", undefined, card, "panel");
+    this._node("h4", this._t("Saved invoice comparisons"), saved);
+    if (this._invoices?.length === 0) this._node("p", this._t("No saved invoice comparisons."), saved, "muted");
+    for (const item of this._invoices ?? []) {
+      const row = this._node("article", undefined, saved);
+      this._node("strong", `${item.month} · ${item.offer_name}`, row);
+      const actions = this._node("div", undefined, row, "actions");
+      const open = this._openedInvoice?.id === item.id;
+      const button = this._button(this._t(open ? "Close comparison" : "Open comparison"), actions, async () => {
+        if (open) {
+          this._openedInvoice = null;
+          this._render();
+        } else {
+          await this._openInvoice(item.id);
+        }
+      });
+      button.id = "ecm-invoice-open-" + item.id;
+      button.disabled = Boolean(this._invoiceBusy);
+      button.setAttribute("aria-expanded", String(open));
+      for (const format of ["html", "csv"]) {
+        this._button(format.toUpperCase(), actions, () => this._download(item.id, format, "electricity-invoice-comparison"));
+      }
+      if (open) this._invoiceTable(row, this._openedInvoice.report);
+    }
+  }
+
+  async _submitInvoice(expected) {
+    if (this._invoiceBusy) return;
+    const draft = this._invoiceDraft;
+    const amounts = Object.fromEntries(Object.entries(draft.amounts).map(([key, value]) => [key, value.trim()]).filter(([, value]) => value));
+    if (!Object.keys(amounts).length || Object.values(amounts).some(value => !/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(value))) {
+      this._invoiceError = "Enter at least one valid amount. Use up to three decimals for kWh and two for EUR.";
+      this._render();
+      return;
+    }
+    const body = {...draft, amounts};
+    if (expected) body.expected = expected;
+    this._invoiceError = null;
+    this._notice = null;
+    this._invoiceBusy = true;
+    this._render();
+    try {
+      const result = await this._api("POST", "invoices", body);
+      if (expected) {
+        const {id, report} = result;
+        const entry = {id, month:report.month, offer_name:report.offer_name};
+        this._invoices = [entry, ...(this._invoices ?? []).filter(item => item.id !== id)].slice(0, 100);
+        this._openedInvoice = result;
+        this._invoicePreview = null;
+        if (this._tab === "invoices") this._notice = "Comparison saved.";
+      } else {
+        this._invoicePreview = result;
+      }
+    } catch (_) {
+      this._invoicePreview = null;
+      this._invoiceError = expected ? "Could not save this preview. Compare the invoice again." : "Could not compare the invoice. Check the month, offer and amounts.";
+    } finally {
+      this._invoiceBusy = false;
+      if (this._tab === "invoices") this._render();
+    }
+  }
+
+  async _openInvoice(id) {
+    if (this._invoiceBusy) return;
+    this._invoiceError = null;
+    this._invoiceBusy = true;
+    this._render();
+    try {
+      this._openedInvoice = {id, report:await this._api("GET", `report?id=${encodeURIComponent(id)}`)};
+    } catch (_) {
+      this._invoiceError = "Could not load invoice comparisons.";
+    } finally {
+      this._invoiceBusy = false;
+      if (this._tab === "invoices") this._render();
+    }
+  }
+
+  _invoiceTable(parent, report) {
+    const labels = {complete:"Full coverage", partial:"Partial estimate", reference:"Reference estimate", unknown:"unknown"};
+    const profile = this._node("p", this._t`${report.offer_name} · price version ${report.profile_id.slice(0, 8)}`, parent, "muted");
+    profile.title = report.profile_id;
+    const area = this._node("div", undefined, parent, "invoice-table");
+    area.tabIndex = 0;
+    area.setAttribute("role", "region");
+    area.setAttribute("aria-label", this._t("Invoice comparison"));
+    const table = this._node("table", undefined, area);
+    const headers = this._node("tr", undefined, this._node("thead", undefined, table));
+    for (const label of ["Line item", "Estimate", "Invoice amount", "Invoice minus estimate", "Estimate quality"]) {
+      this._node("th", this._t(label), headers).setAttribute("scope", "col");
+    }
+    const body = this._node("tbody", undefined, table);
+    for (const row of report.rows) {
+      const line = this._node("tr", undefined, body);
+      this._node("th", this._t(INVOICE_FIELDS.get(row.key)), line).setAttribute("scope", "row");
+      for (const value of [row.estimate, row.invoice, row.difference]) {
+        this._node("td", value == null ? "—" : row.unit === "kWh" ? this._number(value, row.unit) : this._money(value), line);
+      }
+      const quality = this._node("td", this._t(labels[row.status]), line);
+      if (row.coverage != null && row.coverage < 1) this._node("small", this._number(row.coverage * 100, "%"), quality, "muted");
+      for (const reason of row.reasons) this._node("small", this._t(INVOICE_GAPS.get(reason) ?? reason), quality, "muted");
     }
   }
 
@@ -1631,12 +1879,12 @@ class EnergyCostMonitorCard extends HTMLElement {
     this._button(this._t("Start study warm-up"),actions,async()=>{try{this._study=await this._api("POST","study",draft);this._studyDraft=null;this._error=null;this._render();await this._refresh();}catch(_){this._error="Invalid study settings.";this._render();}}).className = "primary";
   }
 
-  async _download(id, format) {
+  async _download(id, format, name = "energy-report") {
     try {
       const response=await this._hass.fetchWithAuth(`/api/energy_cost_monitor/report?id=${encodeURIComponent(id)}&format=${format}`);
       if(!response.ok)throw new Error("download");
       const url=URL.createObjectURL(await response.blob());
-      const link=document.createElement("a");link.href=url;link.download=`energy-report.${format}`;link.click();
+      const link=document.createElement("a");link.href=url;link.download=`${name}.${format}`;link.click();
       setTimeout(()=>URL.revokeObjectURL(url),1000);
     } catch(_){this._error="Report download failed.";this._render();}
   }

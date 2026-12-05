@@ -1,5 +1,22 @@
 # Existing solutions and project rationale
 
+## Monthly invoice comparison, 5 December 2026
+
+[Dynamic Energy Cost](https://github.com/martinarva/dynamic_energy_cost) and
+[Powercalc](https://docs.powercalc.nl/sensor-types/cost-sensor/) maintain
+running cost sensors and publish updates
+([Dynamic Energy Cost releases](https://github.com/martinarva/dynamic_energy_cost/releases),
+[Powercalc releases](https://github.com/bramstroker/homeassistant-powercalc/releases)).
+Their pricing discussions concern
+[import/export sensor pricing](https://github.com/martinarva/dynamic_energy_cost/issues/243)
+and [Powercalc price configuration](https://github.com/bramstroker/homeassistant-powercalc/pull/4262).
+The related [reserve-revenue frontend](https://github.com/martinarva/MFFR-Profit-Tracker)
+tracks reserve revenue, and the [Powercalc library UI](https://github.com/bramstroker/powercalc-library-ui)
+browses device profiles. An invoice comparison needs the same month, measured
+energy, individual Slovenian estimate components, user-entered invoice amounts
+and the exact profile version in one saved record. This uses Energy Cost
+Monitor's existing ledger and frozen reports.
+
 ## Slovenian network estimates for 2027, 4 December 2026
 
 [Dynamic Energy Cost](https://github.com/martinarva/dynamic_energy_cost)

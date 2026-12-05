@@ -86,6 +86,26 @@ Credit, payouts and a final
 amount payable are unfinished. HTML retains regional evidence; CSV currently
 exports energy/supply rows, not an equivalent full regional bill.
 
+### Monthly invoice comparison
+
+In version 0.2.0, open **Reports → Invoice comparison**. Choose a
+closed Slovenian calendar month, the price version with terms for that month,
+and the offer that appears on your invoice. Copy the energy quantities in kWh
+and comparable net charges in EUR. Enter VAT on its own lines and use a positive
+amount for an export credit paid to you. You can leave unavailable fields blank.
+
+Select **Compare invoice**. Start with the kWh rows, then review the charges.
+The difference is the entered invoice amount minus the estimate. A partial
+estimate shows the known amount and its gaps. The difference is available for
+comparable amounts, including clearly marked reference estimates.
+
+Select **Save comparison** to keep the figures, offer and price version in your
+Home Assistant application database. Open it again from **Saved invoice
+comparisons** or download HTML or CSV. Back up the application database to
+preserve the comparisons. The comparison covers individual lines from one
+calendar month. Payment balances, document imports, credit carry-forward and
+payouts remain outside this workflow.
+
 ## 5. Optional legacy history import
 
 Skip this for a new installation. **Settings → History import** accepts a supported legacy

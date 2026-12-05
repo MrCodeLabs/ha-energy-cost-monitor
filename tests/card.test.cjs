@@ -297,11 +297,62 @@ const profiles={active:null,versions:[]};
   activateProfile.events.input();
   await submitHistory().events.click();
   assert.equal(saved.resume_study,true);
+
+  const invoice = new Card();
+  const invoiceProfile = "e".repeat(64), invoiceId = "9".repeat(64);
+  const invoiceReport = {month:"2026-11", offer_name:"Synthetic offer", profile_id:invoiceProfile, rows:[
+    {key:"import_kwh", unit:"kWh", status:"complete", coverage:1, reasons:[], estimate:"100", invoice:"102", difference:"2"},
+    {key:"supply_net", unit:"EUR", status:"partial", coverage:0.75, reasons:["missing_import_price"], estimate:"12", invoice:"16", difference:null},
+  ]};
+  const invoiceRequests = [];
+  let storedInvoices = [];
+  let invoiceCalls = 0;
+  const invoiceApi = async (method, action, payload) => {
+    invoiceCalls++;
+    if (action.endsWith("/profiles")) return {active:invoiceProfile, versions:[
+      {id:invoiceProfile, created:900, profile:{name:"Synthetic profile", scenarios:[{id:"example"}]}},
+    ]};
+    if (action.includes("/report?id=")) return invoiceReport;
+    if (method === "GET") return storedInvoices;
+    invoiceRequests.push(payload);
+    if (payload.expected) storedInvoices = [{id:invoiceId, month:invoiceReport.month, offer_name:invoiceReport.offer_name}];
+    return {id:invoiceId, report:invoiceReport};
+  };
+  invoice._hass = {language:"en",callApi:invoiceApi};
+  invoice._tab = "reports";
+  invoice._render();
+  await control(invoice,"button","ecm-section-invoices").events.click();
+  edit(invoice,"ecm-invoice-month","2026-11");
+  edit(invoice,"ecm-invoice-import_kwh","102,000");
+  await control(invoice,"button","ecm-invoice-preview").events.click();
+  assert.equal(invoiceRequests[0].profile_id,invoiceProfile);
+  assert.equal(invoiceRequests[0].offer_id,"example");
+  assert.equal(invoiceRequests[0].amounts.import_kwh,"102,000");
+  assert.equal(nodes(invoice.shadowRoot,"td").at(-2).textContent,"—");
+  assert(nodes(invoice.shadowRoot,"small").some(node=>node.textContent==="Missing import prices"));
+  const beforeInvoicePoll = invoiceCalls;
+  await invoice._poll();
+  assert.equal(invoiceCalls,beforeInvoicePoll);
+  invoice.hass = {language:"sl",callApi:invoiceApi};
+  assert.equal(control(invoice,"input","ecm-invoice-import_kwh").value,"102,000");
+  assert.equal(control(invoice,"button","ecm-invoice-save").textContent,"Shrani primerjavo");
+  edit(invoice,"ecm-invoice-supply_net","16,00");
+  assert.equal(control(invoice,"button","ecm-invoice-save"),undefined);
+  await control(invoice,"button","ecm-invoice-preview").events.click();
+  await control(invoice,"button","ecm-invoice-save").events.click();
+  assert.equal(invoiceRequests.at(-1).expected,invoiceId);
+  assert.equal(invoiceRequests.at(-1).amounts.supply_net,"16,00");
+  assert.equal(nodes(invoice.shadowRoot,"table").length,1);
+  await control(invoice,"button","ecm-invoice-open-"+invoiceId).events.click();
+  assert.equal(nodes(invoice.shadowRoot,"table").length,0);
+  await control(invoice,"button","ecm-invoice-open-"+invoiceId).events.click();
+  assert.equal(nodes(invoice.shadowRoot,"table").length,1);
+
   // Native config forms already use English source strings with matching translations.
   const base=JSON.parse(readFileSync('custom_components/energy_cost_monitor/strings.json','utf8'));
   const en=JSON.parse(readFileSync('custom_components/energy_cost_monitor/translations/en.json','utf8'));
   const sl=JSON.parse(readFileSync('custom_components/energy_cost_monitor/translations/sl.json','utf8'));
   const paths=(value,prefix='')=>Object.entries(value).flatMap(([key,item])=>typeof item==='object'?paths(item,prefix+key+'.'):[prefix+key]).sort();
   assert.deepEqual(base,en);assert.deepEqual(paths(en),paths(sl));
-  console.log('Card behavior: PASS (overview, period selection, workflows, English/Slovenian, draft/file retention)');
+  console.log('Card behavior: PASS (overview, period selection, invoice comparison, English/Slovenian, draft/file retention)');
 })().catch(error=>{console.error(error);process.exitCode=1;});

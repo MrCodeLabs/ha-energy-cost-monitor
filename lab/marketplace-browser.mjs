@@ -92,7 +92,34 @@ async function exercise(accessToken, reportId) {
   const csv = [...frozen.querySelectorAll("button")].find(button => button.textContent === "CSV");
   check(Boolean(csv), "Missing CSV export action");
   csv.click();
-  return "Previous month and baseline report export exercised at 390 px.";
+
+  control("ecm-section-invoices").click();
+  const amount = await waitFor(() => control("ecm-invoice-import_kwh"));
+  const offer = control("ecm-invoice-offer");
+  offer.value = "offer-a";
+  offer.dispatchEvent(new Event("change"));
+  amount.value = "42,125";
+  amount.dispatchEvent(new Event("input"));
+  control("ecm-invoice-preview").click();
+  const save = await waitFor(() => control("ecm-invoice-save"));
+  const preview = card.shadowRoot.querySelector(".invoice-table");
+  check(preview.textContent.includes("42,125 kWh"), "Missing localized invoice quantity");
+  check(preview.querySelector("tbody tr").querySelectorAll("td")[2].textContent === "—", "Incomplete energy has a difference");
+  const invoiceContent = card.shadowRoot.querySelector(".content");
+  check(invoiceContent.scrollWidth <= invoiceContent.clientWidth + 1, "Invoice comparison overflows the panel");
+  save.click();
+  const saved = await waitFor(() => card.shadowRoot.querySelector('button[id^="ecm-invoice-open-"][aria-expanded="true"]'));
+  const id = saved.id.slice("ecm-invoice-open-".length);
+  const read = await request("/api/energy_cost_monitor/report?id=" + id);
+  check(read.ok, "Saved invoice is unavailable");
+  const persisted = await read.json();
+  check(persisted.kind === "invoice_comparison" && persisted.rows[0].invoice === "42.125", "Invoice values were not persisted");
+  saved.click();
+  control(saved.id).click();
+  const reopened = await waitFor(() => control(saved.id)?.getAttribute("aria-expanded") === "true" && control(saved.id));
+  const invoiceCsv = [...reopened.parentElement.querySelectorAll("button")].find(button => button.textContent === "CSV");
+  invoiceCsv.click();
+  return "Previous month, baseline report and invoice comparison exercised at 390 px.";
 }
 
 const browser = spawn(process.env.ECM_LAB_CHROME || "google-chrome", ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
@@ -147,7 +174,10 @@ try {
   const csv = await eventually(() => readFile(join(downloads, "energy-report.csv"), "utf8").catch(() => null));
   assert.match(csv, /^record,start_utc,role_or_scenario,energy_kwh,/);
   assert.match(csv, /\nenergy,/);
-  console.log(result.result.value, "The downloaded CSV contains meter rows.");
+  const invoice = await eventually(() => readFile(join(downloads, "electricity-invoice-comparison.csv"), "utf8").catch(() => null));
+  assert.match(invoice, /^Month,Profile version,Item,Unit,Estimate,Invoice,Invoice minus estimate/);
+  assert.match(invoice, /,Imported energy,kWh,[^,]*,42\.125,,/);
+  console.log(result.result.value, "Both CSV downloads contain the expected data.");
   await send("Browser.close");
 } finally {
   socket?.close();

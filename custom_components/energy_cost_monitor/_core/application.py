@@ -21,6 +21,7 @@ import sqlite3
 import time
 
 from .accounting import Interval, _bounds, _timestamp
+from .invoice import INVOICE_KIND, invoice_amounts, invoice_rows, month_bounds, render_invoice
 from .pricing import compare_scenarios, parse_scenario, _money
 from .sessions import reconstruct_sessions, counter_sessions
 from .regional import validate_regional, regional_bill
@@ -238,7 +239,7 @@ class ApplicationStore:
         with self.db() as db:
             return [{"zone": z, "last_fetch": c} for z, c in db.execute("SELECT zone,MAX(captured) FROM fetches GROUP BY zone")]
 
-    def view(self, engine, start, end, *, now=None, include_sessions=True):
+    def view(self, engine, start, end, *, now=None, include_sessions=True, profile_id=None, offer_id=None):
         start, end = _bounds(start, end)
         if include_sessions and end - start > 32 * 86400:
             raise ValueError("window_exceeds_32_days")
@@ -281,10 +282,18 @@ class ApplicationStore:
                 complete[role] = math.isclose(seconds[role], 900, abs_tol=1e-6)
             intervals.append(Interval(ts, energy, seconds, complete))
         with self.db() as db:
-            profile_id, profile = self.active_profile(db)
+            if profile_id is None:
+                profile_id, profile = self.active_profile(db)
+            else:
+                saved = db.execute("SELECT body FROM profiles WHERE id=?", (profile_id,)).fetchone()
+                if saved is None:
+                    raise ValueError("unknown_profile")
+                profile = json.loads(saved[0])
             scenarios, provenance = [], {}
             if profile:
                 for original in profile["scenarios"]:
+                    if offer_id is not None and original["id"] != offer_id:
+                        continue
                     scenario = json.loads(encoded(original))
                     binding = profile["indexed_import"].get(scenario["id"])
                     if binding:
@@ -306,6 +315,8 @@ class ApplicationStore:
                                         provenance[fetch_id] = {"source": "Energy-Charts.info", "license": raw.get("license", "See provider publishing notes"),
                                                                 "interval_minutes": raw["interval_minutes"]}
                     scenarios.append(parse_scenario(scenario))
+            if offer_id is not None and not scenarios:
+                raise ValueError("unknown_offer")
             scope = "import_export" if "export" in engine.roles else "import_only"
             comparison = plain(compare_scenarios(intervals, scenarios, start=start, end=end, scope=scope)) if scenarios else None
         if profile and "session" in profile:
@@ -317,7 +328,7 @@ class ApplicationStore:
                                             charging_kw=profile.get("session_charging_kw", 0.1) if profile else 0.1)
         sessions = sorted(archived_sessions + sessions, key=lambda item: item["start"])
         bills = ({result["scenario"]["identifier"]: regional_bill(intervals, result, profile["regional"],
-                    start=start, end=end, export_enabled="export" in engine.roles)
+                    start=start, end=end, export_enabled="export" in engine.roles, include_quality=offer_id is not None)
                   for result in comparison["results"]} if profile and "regional" in profile and comparison else {})
         return {"schema_version": 1, "start": start, "end": end, "as_of": now, "latest_sample": latest,
                 "profile_id": profile_id, "profile": profile, "comparison": comparison,
@@ -339,23 +350,68 @@ class ApplicationStore:
             db.execute("INSERT OR IGNORE INTO reports VALUES(?,?,?)", (ident, captured, body))
         return ident
 
+    def invoice(self, engine, *, month, profile_id, offer_id, amounts, expected=None, now=None):
+        if not isinstance(profile_id, str) or not re.fullmatch(r"[0-9a-f]{64}", profile_id):
+            raise ValueError("invalid_profile_id")
+        if not isinstance(offer_id, str) or not 1 <= len(offer_id) <= 64:
+            raise ValueError("invalid_offer_id")
+        entered = invoice_amounts(amounts)
+        start, end = month_bounds(month)
+        data = self.view(engine, start, end, now=now, include_sessions=False, profile_id=profile_id, offer_id=offer_id)
+        report = {
+            "schema_version": 1, "kind": INVOICE_KIND, "month": month, "start": start, "end": end,
+            "profile_id": profile_id, "offer_id": offer_id,
+            "profile_name": data["profile"]["name"], "offer_name": data["profile"].get("offer_names", {}).get(offer_id, offer_id),
+            "calendars": data["regional_bills"].get(offer_id, {}).get("calendars", []),
+            "market_provenance": data["market_provenance"], "rows": invoice_rows(data, entered),
+        }
+        body = encoded(report)
+        ident = hashlib.sha256(body.encode()).hexdigest()
+        if expected is not None:
+            if expected != ident:
+                raise ValueError("invoice_preview_changed")
+            with self.db(True) as db:
+                # Older application stores acquire this independent table on first save.
+                db.execute("CREATE TABLE IF NOT EXISTS invoices(id TEXT PRIMARY KEY,created REAL NOT NULL,body TEXT NOT NULL)")
+                db.execute("INSERT OR IGNORE INTO invoices VALUES(?,?,?)",
+                           (ident, time.time() if now is None else now, body))
+        return {"id": ident, "report": report}
+
     def reports(self):
         with self.db() as db:
             return [{"id": i, "created": t, "start": json.loads(b)["start"], "end": json.loads(b)["end"],
                      "legacy": json.loads(b).get("kind") == "legacy_frozen"}
                     for i, t, b in db.execute("SELECT * FROM reports ORDER BY created DESC LIMIT 100")]
 
+    @staticmethod
+    def _has_invoices(db):
+        return db.execute("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='invoices'").fetchone() is not None
+
+    def invoices(self):
+        with self.db() as db:
+            if not self._has_invoices(db):
+                return []
+            invoices = []
+            for ident, created, body in db.execute("SELECT id,created,body FROM invoices ORDER BY created DESC LIMIT 100"):
+                data = json.loads(body)
+                invoices.append({"id": ident, "created": created, "month": data["month"], "offer_name": data["offer_name"]})
+            return invoices
+
     def report(self, ident):
         if not isinstance(ident, str) or not re.fullmatch(r"[0-9a-f]{64}", ident):
             raise ValueError("invalid_report_id")
         with self.db() as db:
             row = db.execute("SELECT body FROM reports WHERE id=?", (ident,)).fetchone()
+            if row is None and self._has_invoices(db):
+                row = db.execute("SELECT body FROM invoices WHERE id=?", (ident,)).fetchone()
             if row is None:
                 raise ValueError("unknown_report")
             return json.loads(row[0])
 
 
 def render_report(data, format):
+    if data.get("kind") == INVOICE_KIND:
+        return render_invoice(data, format)
     if data.get("kind") == "legacy_frozen":
         original = data["original_body"]
         if hashlib.sha256(original.encode()).hexdigest() != data["original_sha256"]:

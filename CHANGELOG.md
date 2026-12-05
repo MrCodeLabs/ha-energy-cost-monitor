@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 — 5 December 2026
+
+- Compare a closed Slovenian calendar month with meter totals and manually
+  entered invoice lines under **Reports → Invoice comparison**. See the estimate,
+  invoice amount, difference and data quality for each line. Save and download
+  a comparison with the selected offer and price version. An existing installation
+  can use the form after updating the integration.
+
 ## 0.1.2 — 4 December 2026
 
 - Add the Slovenian 2027 network-charge calendar and the official group 0
