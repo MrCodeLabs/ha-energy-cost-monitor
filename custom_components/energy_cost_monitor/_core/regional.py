@@ -126,17 +126,28 @@ def block_2027(local):
 BLOCK_BY_CALENDAR = {"si_2026": block_2026, "si_2027": block_2027}
 
 
-def regional_bill(intervals, supply, versions, *, start, end, export_enabled):
+def regional_bill(intervals, supply, versions, *, start, end, export_enabled, include_quality=False):
     """Reference sum, not payment. Partial month excess stays explicitly partial."""
     validate_regional(versions)
     zone = ZoneInfo("Europe/Ljubljana")
     components, known, missing, exceedances = {}, set(), set(), {}
     net_excise = {}
     calendars = set()
+    quality = {}
+    regional_components = (
+        "network_energy_net", "network_power_net", "excess_power_net",
+        "levies_net", "excise_net", "vat_import", "vat_export",
+    )
+
+    def mark(reason, *keys):
+        if include_quality:
+            for key in keys:
+                quality.setdefault(key, set()).add(reason)
 
     def add(key, value):
         if value is None:
             missing.add(key)
+            mark("missing_component_input", key)
         else:
             known.add(key)
             components[key] = components.get(key, ZERO) + Decimal(str(value))
@@ -163,9 +174,11 @@ def regional_bill(intervals, supply, versions, *, start, end, export_enabled):
         version = next((v for v in versions if v["from"] <= day < v["until"]), None)
         if version is None:
             missing.add("regional_validity")
+            mark("regional_validity", *regional_components)
             continue
         if not version["confirmed"]:
             missing.add("unconfirmed_regional_settings")
+            mark("unconfirmed_regional_settings", *regional_components)
         calendar_id = version["calendar"]
         calendars.add(calendar_id)
         b = BLOCK_BY_CALENDAR[calendar_id](local)
@@ -175,6 +188,12 @@ def regional_bill(intervals, supply, versions, *, start, end, export_enabled):
         taxed("subscription_net", row["subscription_cost"], vat)
         if row["reference"]:
             missing.add("unconfirmed_supply")
+            if {"reference_import_price", "reference_subscription"}.intersection(row.get("reasons", ())):
+                mark("unconfirmed_supply", "vat_import")
+            if "reference_export_price" in row.get("reasons", ()):
+                mark("unconfirmed_supply", "vat_export")
+        if row["import_cost"] is None or row["subscription_cost"] is None:
+            mark("incomplete_supply", "vat_import")
         if export_enabled:
             add("export_net", row["export_credit"])
             add("vat_export", product(row["export_credit"], num(version, "export_vat")))
@@ -186,6 +205,8 @@ def regional_bill(intervals, supply, versions, *, start, end, export_enabled):
             if interval.complete.get("import")
             else None
         )
+        if energy is None:
+            mark("incomplete_import_energy", "network_energy_net", "levies_net", "excise_net", "vat_import")
         taxed(
             "network_energy_net",
             product(energy, _money(version["energy"][b], "energy")),
@@ -243,11 +264,13 @@ def regional_bill(intervals, supply, versions, *, start, end, export_enabled):
             add("excess_power_net", ZERO)
         elif version["excess_mode"] == "unknown":
             missing.add("excess_mode")
+            mark("excess_mode", "excess_power_net", "vat_import")
         else:
             key = (local.year, local.month, b, version["from"])
             agreed = _money(version["agreed_kw"][b], "agreed_kw")
             if energy is None or agreed is None:
                 missing.add("excess_coverage")
+                mark("excess_coverage", "excess_power_net", "vat_import")
             else:
                 delta = max(ZERO, Decimal(str(energy)) * 4 - agreed)
                 item = exceedances.setdefault(key, [ZERO, version])
@@ -258,11 +281,13 @@ def regional_bill(intervals, supply, versions, *, start, end, export_enabled):
             )
             if start > first.timestamp() or end < next_month.timestamp():
                 missing.add("excess_partial_month")
+                mark("excess_partial_month", "excess_power_net", "vat_import")
             if (
                 version["from"] > first.date().isoformat()
                 or version["until"] < next_month.date().isoformat()
             ):
                 missing.add("excess_midmonth_configuration_change")
+                mark("excess_midmonth_configuration_change", "excess_power_net", "vat_import")
     for (_, _, b, _), (squares, version) in exceedances.items():
         taxed(
             "excess_power_net",
@@ -282,9 +307,11 @@ def regional_bill(intervals, supply, versions, *, start, end, export_enabled):
         last_ts = datetime.combine(last, time.min, zone).timestamp()
         if start > first_ts or end < last_ts:
             missing.add("excise_partial_period")
+            mark("excise_partial_period", "excise_net", "vat_import")
             taxed("excise_net", None, num(version, "vat"))
         elif len(deltas) != (last_ts - first_ts) // 900 or None in deltas:
             missing.add("excise_coverage")
+            mark("excise_coverage", "excise_net", "vat_import")
             taxed("excise_net", None, num(version, "vat"))
         else:
             base = max(ZERO, sum(deltas, ZERO))
@@ -317,7 +344,7 @@ def regional_bill(intervals, supply, versions, *, start, end, export_enabled):
     subtotal = (
         str(total.quantize(Decimal(".01"), rounding=ROUND_HALF_UP)) if known else None
     )
-    return {
+    result = {
         "components": result,
         "known_reference_gross": subtotal,
         "total_gross": subtotal
@@ -330,3 +357,6 @@ def regional_bill(intervals, supply, versions, *, start, end, export_enabled):
         "calendars": sorted(calendars),
         "source_versions": versions,
     }
+    if include_quality:
+        result["component_reasons"] = {key: sorted(reasons) for key, reasons in quality.items()}
+    return result

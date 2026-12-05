@@ -10,6 +10,7 @@ from homeassistant.components.http import HomeAssistantView
 from homeassistant.components import frontend, panel_custom
 
 from ._core.application import render_report
+from ._core.invoice import INVOICE_KIND
 from ._core.study import Study
 from .const import DOMAIN
 
@@ -53,13 +54,22 @@ class ApplicationView(HomeAssistantView):
                     result = {"id": ident}
                 else:
                     result = await app.call(app.store.reports)
+            elif action == "invoices":
+                if request.method == "POST":
+                    fields = {"month", "profile_id", "offer_id", "amounts"}
+                    if set(data) != fields and (set(data) != fields | {"expected"} or not isinstance(data["expected"], str)):
+                        raise ValueError("invalid_invoice_request")
+                    result = await app.call(app.store.invoice, engine, **data)
+                else:
+                    result = await app.call(app.store.invoices)
             elif action == "report":
                 result = await app.call(app.store.report, data["id"])
                 format = data.get("format", "json")
                 if format != "json":
                     content = render_report(result, format)
+                    name = "electricity-invoice-comparison" if result.get("kind") == INVOICE_KIND else "energy-report"
                     return web.Response(text=content, content_type="text/html" if format == "html" else "text/csv",
-                        headers={"Cache-Control": "no-store", "Content-Disposition": f'attachment; filename="energy-report.{format}"',
+                        headers={"Cache-Control": "no-store", "Content-Disposition": f'attachment; filename="{name}.{format}"',
                                  "Content-Security-Policy": "default-src 'none'; sandbox", "X-Content-Type-Options": "nosniff"})
             elif action == "market":
                 result = {"cache": await app.call(app.store.market_status), "error": app.price_error,
@@ -101,7 +111,7 @@ class ApplicationView(HomeAssistantView):
         return await self.dispatch(request, action, dict(request.query))
 
     async def post(self, request, action):
-        if action not in {"profiles", "reports", "study", "history"}:
+        if action not in {"profiles", "reports", "study", "history", "invoices"}:
             raise web.HTTPMethodNotAllowed("POST", ["GET"])
         if request.content_length is not None and request.content_length > 256000:
             raise web.HTTPRequestEntityTooLarge(max_size=256000, actual_size=request.content_length)

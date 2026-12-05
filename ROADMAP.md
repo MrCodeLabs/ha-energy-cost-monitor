@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 4 December 2026. Current release [0.1.2](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.1.2).
+Updated 5 December 2026. Release [0.2.0](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.2.0).
 Start with the [user guide](docs/getting-started.md)
 ([Slovenščina](docs/getting-started.sl.md)).
 
@@ -19,7 +19,16 @@ Start with the [user guide](docs/getting-started.md)
 - [x] Document and test [meter replacement with a stable source ID](docs/meter-replacement.md).
 - [ ] Implement versioned migration to a different source identity.
 - [ ] Verify a wider HA compatibility range and prepare default-catalog review.
-- [ ] Reconcile invoice components, credit carry-forward and payouts separately.
+- [x] Add a [monthly invoice comparison](docs/getting-started.md#monthly-invoice-comparison)
+  with manual input, line quality and a frozen price version. Development tests
+  use synthetic December 2026 and January 2027 invoices.
+- [ ] Validate the invoice comparison with an independently checked invoice.
+- [ ] Model credit carry-forward and payouts.
+
+On 5 December 2026 the invoice change passed 226 Python tests, the card
+behavior test and Ruff. Isolated Chromium at 390 and 1100 px exercised the
+Slovenian preview, save and reopen flow with a synthetic API. The Marketplace
+rehearsal exercises the same workflow through the authenticated HA API.
 
 The [billing-period verification](docs/billing-periods-2026-11-30.md) records
 the current evidence, remaining work and catalog checks.

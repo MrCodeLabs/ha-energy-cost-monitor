@@ -88,6 +88,26 @@ Dobroimetje, izplačila in končni
 znesek za plačilo še niso dokončani. HTML ohrani regionalne dokaze; CSV trenutno
 izvozi energijske/dobavne vrstice, ne enakovrednega celotnega regionalnega obračuna.
 
+### Mesečna primerjava z računom
+
+V različici 0.2.0 odpri **Poročila → Primerjava z računom**. Izberi
+zaključen koledarski mesec v Sloveniji, takrat veljavno različico cenika
+in ponudbo z računa. Prepiši količine v kWh in primerljive zneske brez DDV v
+evrih. DDV vnesi v namenski vrstici, dobropis za oddano energijo pa kot pozitiven
+znesek, kadar ga prejmeš. Neznane postavke lahko pustiš prazne.
+
+Izberi **Primerjaj račun**. Najprej preveri kWh, nato zneske. Razlika je znesek
+z računa minus ocena. Pri delni oceni vidiš znani znesek in razloge za vrzeli.
+Razliko lahko vidiš pri primerljivih postavkah, tudi pri označenih referenčnih
+ocenah.
+
+Izberi **Shrani primerjavo**, da se vrednosti, ponudba in različica cenika
+shranijo v podatkovno zbirko integracije v Home Assistantu. Primerjavo lahko
+znova odpreš pod **Shranjene primerjave z računi** ali jo preneseš kot HTML ali
+CSV. Za ohranitev primerjav varnostno kopiraj aplikacijsko zbirko. Funkcija
+primerja posamezne postavke za en koledarski mesec. Znesek za plačilo, uvoz
+dokumentov, prenos dobroimetja in izplačila ostajajo zunaj tega postopka.
+
 ## 5. Izbirni uvoz stare zgodovine
 
 Pri novi namestitvi to preskoči. **Nastavitve → Uvoz zgodovine** sprejme podprto kopijo SQLite

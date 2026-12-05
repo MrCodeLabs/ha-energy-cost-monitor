@@ -42,7 +42,7 @@ class ApplicationApiTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_non_admin_and_unauthenticated_cannot_read_or_write(self):
         for admin in (False, None):
-            for action in ("view", "profiles", "reports", "report", "study", "history"):
+            for action in ("view", "profiles", "reports", "report", "study", "history", "invoices"):
                 with self.assertRaises(web.HTTPForbidden):
                     await self.view.dispatch(Request(admin, "POST"), action, {})
         self.assertEqual(self.runtime.application.store.profiles()["versions"], [])
@@ -77,6 +77,42 @@ class ApplicationApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("sandbox", response.headers["Content-Security-Policy"])
         self.assertIn("attachment", response.headers["Content-Disposition"])
         self.assertEqual(len(self.hass.views), 2)
+
+    async def test_admin_can_preview_save_reopen_and_download_invoice_only(self):
+        baseline = profile()
+        response = await self.view.dispatch(Request(True, "POST"), "profiles", baseline)
+        data = {"month": "2026-12", "profile_id": json.loads(response.text)["active"],
+                "offer_id": baseline["scenarios"][0]["id"], "amounts": {"import_kwh": "42"}}
+
+        async def submit(payload, admin=True):
+            request = Request(admin, "POST")
+            body = json.dumps(payload).encode()
+            request.content_length = len(body)
+
+            async def chunks(_size):
+                yield body
+
+            request.content = SimpleNamespace(iter_chunked=chunks)
+            return await self.view.post(request, "invoices")
+
+        with patch("custom_components.energy_cost_monitor._core.application.time.time", return_value=START):
+            with self.assertRaises(web.HTTPForbidden):
+                await submit(data, admin=False)
+            preview = await submit(data)
+            self.assertEqual(preview.status, 200, preview.text)
+            self.assertEqual(preview.headers["Cache-Control"], "no-store")
+            saved = json.loads(preview.text)
+            self.assertEqual(saved["report"]["rows"][0]["status"], "unknown")
+            self.assertEqual((await submit({**data, "expected": None})).status, 400)
+            response = await submit({**data, "expected": saved["id"]})
+            self.assertEqual(json.loads(response.text), saved)
+        response = await self.view.dispatch(Request(True), "invoices", {})
+        self.assertEqual([row["id"] for row in json.loads(response.text)], [saved["id"]])
+        response = await self.view.dispatch(Request(True), "reports", {})
+        self.assertEqual(json.loads(response.text), [])
+        response = await self.view.dispatch(Request(True), "report", {"id": saved["id"], "format": "csv"})
+        self.assertIn("42.000", response.text)
+        self.assertIn("attachment", response.headers["Content-Disposition"])
 
     async def test_admin_renames_an_offer_in_the_active_version(self):
         baseline = profile()

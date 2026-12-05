@@ -29,5 +29,5 @@ jobs:
         env:
           ECM_LAB_GITHUB_TOKEN: ${{ github.token }}
           ECM_LAB_HA_IMAGE: ${{ matrix.image }}
-        # Published 0.1.1, pinned to the release tag's commit.
-        run: bash lab/run-marketplace.sh 0f4555d146707bd8792f08f493690dd6fba3fce2 "$GITHUB_SHA"
+        # Published 0.1.2, pinned to the release tag's commit.
+        run: bash lab/run-marketplace.sh 2828bdbffdb153bbc515292c3f3c3732f44c4353 "$GITHUB_SHA"
