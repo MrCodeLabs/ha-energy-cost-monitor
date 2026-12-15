@@ -1,11 +1,11 @@
 # New user guide
 
-Updated 17 November 2026 · [Slovenščina](getting-started.sl.md) · [Project overview](../README.md)
+Updated 15 December 2026 · [Slovenščina](getting-started.sl.md) · [Project overview](../README.md)
 
 ## 1. Before you install
 
-Use a separate Home Assistant test instance, an administrator account and existing
-energy sensors. Home Assistant 2026.11 and later include Marketplace. On
+You need a Home Assistant administrator account and existing energy sensors.
+Home Assistant 2026.11 and later include Marketplace. On
 2026.10.2, use [HACS](https://www.hacs.dev/docs/use/).
 
 Prepare cumulative household-consumption and grid-import counters, their actual
@@ -15,8 +15,9 @@ You can start with sources only and add prices later. Prepare contract validity,
 import/export prices, subscription and, if needed, agreed block powers and regional
 rates privately. Blank prices mean unknown; zero means an actual zero charge.
 
-Back up the test HA before installation or updating. An existing Marketplace or HACS beta
-uses the normal update path. Migrate a legacy `energy_cost_monitor` prototype separately
+Back up Home Assistant before installing or updating. If you already installed the
+integration through Marketplace or HACS, use the normal update path. Migrate a legacy
+`energy_cost_monitor` prototype separately
 before replacing its component directory. Only one ECM entry is supported.
 
 ## 2. Install Energy Cost Monitor
@@ -24,11 +25,11 @@ before replacing its component directory. Only one ECM entry is supported.
 1. In **Settings → Marketplace**, choose **Add from link**. Connect GitHub if
    prompted and add `https://github.com/MrCodeLabs/ha-energy-cost-monitor` as an
    **Integration**.
-2. Open **Energy Cost Monitor** and install **0.1.2**. Follow the restart prompt.
+2. Open **Energy Cost Monitor** and install the [latest stable release](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/latest). Follow the restart prompt.
 3. Open **Settings → Devices & services → Add integration → Energy Cost Monitor**.
 
 On HA 2026.10.2, add the same URL under **HACS → Custom repositories**. Download
-**0.1.2** and restart HA.
+the latest stable release and restart HA.
 [Home Assistant Marketplace instructions](https://www.home-assistant.io/integrations/marketplace/#custom-repositories)
 
 ## 3. Select sources and open the panel
@@ -88,7 +89,7 @@ exports energy/supply rows, not an equivalent full regional bill.
 
 ### Monthly invoice comparison
 
-In version 0.2.0, open **Reports → Invoice comparison**. Choose a
+Open **Reports → Invoice comparison**. Choose a
 closed Slovenian calendar month, the price version with terms for that month,
 and the offer that appears on your invoice. Copy the energy quantities in kWh
 and comparable net charges in EUR. Enter VAT on its own lines and use a positive

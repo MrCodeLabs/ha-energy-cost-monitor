@@ -1,11 +1,11 @@
 # Vodič za nove uporabnike
 
-Posodobljeno 17. 11. 2026 · [English](getting-started.md) · [Pregled projekta](../README.sl.md)
+Posodobljeno 15. 12. 2026 · [English](getting-started.md) · [Pregled projekta](../README.sl.md)
 
 ## 1. Pred namestitvijo
 
-Uporabi ločeno testno namestitev Home Assistanta, skrbniški račun in obstoječe
-senzorje energije. Home Assistant od 2026.11 vključuje Marketplace. V različici
+Potrebuješ skrbniški račun v Home Assistantu in obstoječe senzorje energije.
+Home Assistant od 2026.11 vključuje Marketplace. V različici
 2026.10.2 uporabi [HACS](https://www.hacs.dev/docs/use/).
 
 Pripravi kumulativna števca hišne porabe in prevzema iz omrežja, njuni dejanski
@@ -15,8 +15,8 @@ cene pa dodaš pozneje. Zasebno pripravi veljavnost pogodbe, cene prevzema/oddaj
 naročnino ter po potrebi dogovorjene moči in regionalne postavke.
 Prazno pomeni neznano; ničla pomeni dejansko ničelno postavko.
 
-Pred namestitvijo ali posodobitvijo naredi kopijo testnega HA. Obstoječo beto
-iz Marketplacea ali HACS posodobi po običajnem postopku. Stari prototip
+Pred namestitvijo ali posodobitvijo naredi varnostno kopijo Home Assistanta.
+Obstoječo namestitev iz Marketplacea ali HACS posodobi po običajnem postopku. Stari prototip
 `energy_cost_monitor` preseli pred zamenjavo imenika komponente. Podprt je en
 vnos integracije na namestitev HA.
 
@@ -25,11 +25,11 @@ vnos integracije na namestitev HA.
 1. V **Nastavitve → Marketplace** izberi **Add from link**. Po potrebi poveži
    GitHub in dodaj `https://github.com/MrCodeLabs/ha-energy-cost-monitor` kot
    **Integration**.
-2. Odpri **Energy Cost Monitor** in namesti **0.1.2**. Sledi pozivu za ponovni zagon.
+2. Odpri **Energy Cost Monitor** in namesti [zadnjo stabilno izdajo](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/latest). Sledi pozivu za ponovni zagon.
 3. Izberi **Nastavitve → Naprave in storitve → Dodaj integracijo → Energy Cost Monitor**.
 
 V HA 2026.10.2 dodaj isti naslov pod **HACS → Custom repositories**. Prenesi
-**0.1.2** in znova zaženi HA.
+zadnjo stabilno izdajo in znova zaženi HA.
 [Navodila za Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace/#custom-repositories)
 
 ## 3. Izbor virov in odpiranje plošče
@@ -90,7 +90,7 @@ izvozi energijske/dobavne vrstice, ne enakovrednega celotnega regionalnega obra�
 
 ### Mesečna primerjava z računom
 
-V različici 0.2.0 odpri **Poročila → Primerjava z računom**. Izberi
+Odpri **Poročila → Primerjava z računom**. Izberi
 zaključen koledarski mesec v Sloveniji, takrat veljavno različico cenika
 in ponudbo z računa. Prepiši količine v kWh in primerljive zneske brez DDV v
 evrih. DDV vnesi v namenski vrstici, dobropis za oddano energijo pa kot pozitiven
