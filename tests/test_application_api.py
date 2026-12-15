@@ -72,10 +72,46 @@ class ApplicationApiTests(unittest.IsolatedAsyncioTestCase):
         ident = json.loads(response.text)["id"]
         await self.adapter.async_unload_entry(self.hass, self.entry)
         await self.adapter.async_setup_entry(self.hass, self.entry)
-        response = await self.view.dispatch(Request(True), "report", {"id": ident, "format": "html"})
-        self.assertEqual(response.status, 200)
-        self.assertIn("sandbox", response.headers["Content-Security-Policy"])
-        self.assertIn("attachment", response.headers["Content-Disposition"])
+        app = self.hass.data[DOMAIN].application
+        report = await app.call(app.store.report, ident)
+        event_loop_thread = threading.get_ident()
+        render_report = self.api_module.render_report
+
+        def render_in_worker(data, format):
+            self.assertNotEqual(threading.get_ident(), event_loop_thread)
+            return render_report(data, format)
+
+        def serialize_in_worker(data):
+            self.assertNotEqual(threading.get_ident(), event_loop_thread)
+            return json.dumps(data)
+
+        with (
+            patch.object(self.api_module, "render_report", side_effect=render_in_worker) as render,
+            patch.object(self.api_module, "json", wraps=json) as serializer,
+        ):
+            serializer.dumps.side_effect = serialize_in_worker
+            response = await self.view.dispatch(Request(True), "report", {"id": ident})
+            self.assertEqual(response.status, 200)
+            self.assertEqual(response.content_type, "application/json")
+            self.assertEqual(response.charset, "utf-8")
+            self.assertEqual(response.headers["Cache-Control"], "no-store")
+            self.assertEqual(json.loads(response.text), report)
+            serializer.dumps.assert_called_once_with(report)
+            for format in ("html", "csv"):
+                with self.subTest(format=format):
+                    data = {"id": ident, "format": format}
+                    response = await self.view.dispatch(Request(True), "report", data)
+                    self.assertEqual(response.status, 200)
+                    self.assertEqual(response.content_type, f"text/{format}")
+                    self.assertEqual(response.charset, "utf-8")
+                    self.assertEqual(response.headers["Cache-Control"], "no-store")
+                    self.assertEqual(response.headers["Content-Disposition"], f'attachment; filename="energy-report.{format}"')
+                    self.assertIn("sandbox", response.headers["Content-Security-Policy"])
+                    self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+                    self.assertEqual(response.text, render_report(report, format))
+                    render.assert_called_with(report, format)
+        unsupported = await self.view.dispatch(Request(True), "report", {"id": ident, "format": "unsupported"})
+        self.assertEqual(unsupported.status, 400)
         self.assertEqual(len(self.hass.views), 2)
 
     async def test_admin_can_preview_save_reopen_and_download_invoice_only(self):

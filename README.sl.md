@@ -5,7 +5,7 @@
 # Energy Cost Monitor za Home Assistant
 
 [![Marketplace: repozitorij po meri](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/#custom-repositories)
-[![0.2.0](https://img.shields.io/badge/izdaja-0.2.0-007ec6.svg)](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.2.0)
+[![0.2.1](https://img.shields.io/badge/izdaja-0.2.1-007ec6.svg)](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.2.1)
 [![Licenca MIT](https://img.shields.io/badge/license-MIT-97CA00.svg)](LICENSE)
 [![Podpri prek Revoluta](https://img.shields.io/badge/Revolut-podpri-007ec6.svg?logo=revolut&logoColor=white)](https://revolut.me/alesvucina)
 [![Podpri prek PayPala](https://img.shields.io/badge/PayPal-podpri-007ec6.svg?logo=paypal&logoColor=white)](https://paypal.me/AlesVucina)
@@ -23,14 +23,16 @@ V Home Assistantu 2026.10.2 uporabi HACS.
 **[Začni tukaj: namestitev in uporabniški vodič](docs/getting-started.sl.md)** ·
 [English](README.md)
 
-## Kaj je novega v različici 0.2.0
+## Kaj je novega v različici 0.2.1
 
-- Pod **Poročila → Primerjava z računom** primerjaj zaključen slovenski koledarski mesec s prejetim računom. Preglej kWh in zneske ter shrani ali izvozi primerjavo z različico cenika. [Primerjava z računom](docs/getting-started.sl.md#mesečna-primerjava-z-računom)
+- Odpiranje ali prenos velikih shranjenih poročil poteka zunaj dogodkovne zanke Home Assistanta.
+- Slovenska in angleška navodila za nastavitev in namestitev veljajo za stabilno izdajo.
 
-[Opombe izdaje](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.2.0) ·
+[Opombe izdaje](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.2.1) ·
 [Dnevnik sprememb](CHANGELOG.md)
 
-Prejšnje predizdaje so zbrane v [GitHub Releases](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases).
+Različica 0.2.0 je dodala [mesečno primerjavo z računom](docs/getting-started.sl.md#mesečna-primerjava-z-računom).
+Prejšnje izdaje so zbrane v [GitHub Releases](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases).
 
 ## Kaj lahko nastaviš
 

@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Nastavitev Energy Cost Monitorja",
-        "description": "Voden postopek omogoča izbor senzorjev brez kode. Napredni uvoz je izbiren. Razvojno različico uporabljaj v laboratoriju.",
+        "description": "Voden postopek omogoča izbor senzorjev brez kode. Napredni uvoz je izbiren.",
         "data": {
           "setup_mode": "Način nastavitve"
         }
