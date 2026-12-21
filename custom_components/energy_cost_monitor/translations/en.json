@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Set up Energy Cost Monitor",
-        "description": "Choose guided to select sensors without code. Advanced is an optional import. Use this development version in a lab.",
+        "description": "Choose guided to select sensors without code. Advanced is an optional import.",
         "data": {
           "setup_mode": "Setup method"
         }

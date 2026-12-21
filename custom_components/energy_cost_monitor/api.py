@@ -15,6 +15,13 @@ from ._core.study import Study
 from .const import DOMAIN
 
 
+def _prepare_report(store, report_id, format):
+    """Keep the decoded report inside one locked executor job until encoded."""
+    report = store.report(report_id)
+    content = json.dumps(report) if format == "json" else render_report(report, format)
+    return content.encode("utf-8"), report.get("kind")
+
+
 class ApplicationView(HomeAssistantView):
     url = "/api/energy_cost_monitor/{action}"
     name = "api:energy_cost_monitor:application"
@@ -63,14 +70,20 @@ class ApplicationView(HomeAssistantView):
                 else:
                     result = await app.call(app.store.invoices)
             elif action == "report":
-                result = await app.call(app.store.report, data["id"])
                 format = data.get("format", "json")
-                if format != "json":
-                    content = render_report(result, format)
-                    name = "electricity-invoice-comparison" if result.get("kind") == INVOICE_KIND else "energy-report"
-                    return web.Response(text=content, content_type="text/html" if format == "html" else "text/csv",
-                        headers={"Cache-Control": "no-store", "Content-Disposition": f'attachment; filename="{name}.{format}"',
-                                 "Content-Security-Policy": "default-src 'none'; sandbox", "X-Content-Type-Options": "nosniff"})
+                body, kind = await app.call(_prepare_report, app.store, data["id"], format)
+                headers = {"Cache-Control": "no-store"}
+                if format == "json":
+                    return web.Response(body=body, content_type="application/json", charset="utf-8", headers=headers)
+
+                name = "electricity-invoice-comparison" if kind == INVOICE_KIND else "energy-report"
+                headers.update({
+                    "Content-Disposition": f'attachment; filename="{name}.{format}"',
+                    "Content-Security-Policy": "default-src 'none'; sandbox",
+                    "X-Content-Type-Options": "nosniff",
+                })
+                return web.Response(body=body, content_type="text/html" if format == "html" else "text/csv",
+                                    charset="utf-8", headers=headers)
             elif action == "market":
                 result = {"cache": await app.call(app.store.market_status), "error": app.price_error,
                           "next_fetch": app.next_fetch}
