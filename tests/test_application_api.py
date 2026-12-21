@@ -63,13 +63,86 @@ class ApplicationApiTests(unittest.IsolatedAsyncioTestCase):
         response = await self.view.dispatch(Request(True, "POST"), "study", {"cancel": True})
         self.assertEqual(json.loads(response.text)["state"], "cancelled")
 
-    async def test_admin_profile_report_and_download_survive_reload(self):
+    async def _freeze_report(self):
         response = await self.view.dispatch(Request(True, "POST"), "profiles", profile())
         self.assertEqual(response.status, 200)
         with patch("custom_components.energy_cost_monitor._core.application.time.time", return_value=START+900):
             response = await self.view.dispatch(Request(True, "POST"), "reports", {"start": START-900, "end": START})
         self.assertEqual(response.status, 200, response.text)
-        ident = json.loads(response.text)["id"]
+        return json.loads(response.text)["id"]
+
+    async def test_concurrent_downloads_render_each_report_before_reading_the_next(self):
+        ident = await self._freeze_report()
+        store = self.runtime.application.store
+        read = store.report
+        render = self.api_module.render_report
+        events = []
+
+        def record_read(report_id):
+            report = read(report_id)
+            events.append("read")
+            return report
+
+        def record_render(report, format):
+            body = render(report, format)
+            events.append("render")
+            return body
+
+        with (
+            patch.object(store, "report", record_read),
+            patch.object(self.api_module, "render_report", record_render),
+        ):
+            responses = await asyncio.gather(*(
+                self.view.dispatch(Request(True), "report", {"id": ident, "format": fmt})
+                for fmt in ("csv", "html", "csv", "html")
+            ))
+        self.assertEqual([response.status for response in responses], [200] * 4)
+        self.assertEqual(events, ["read", "render"] * 4)
+
+    async def test_backup_waits_for_an_in_progress_report_download(self):
+        ident = await self._freeze_report()
+        app = self.runtime.application
+        backup = importlib.import_module("custom_components.energy_cost_monitor.backup")
+        read = app.store.report
+        pause = app.pause
+        reading = asyncio.Event()
+        resume_read = threading.Event()
+        loop = asyncio.get_running_loop()
+
+        def read_during_backup(report_id):
+            report = read(report_id)
+            loop.call_soon_threadsafe(reading.set)
+            if not resume_read.wait(5):
+                raise TimeoutError("Backup did not reach the application lock")
+            return report
+
+        async def wait_for_download():
+            self.assertTrue(app.lock.locked())
+            resume_read.set()
+            await pause()
+
+        with (
+            patch.object(app.store, "report", read_during_backup),
+            patch.object(app, "pause", wait_for_download),
+        ):
+            async with asyncio.TaskGroup() as tasks:
+                download = tasks.create_task(self.view.dispatch(Request(True), "report", {"id": ident}))
+                try:
+                    await asyncio.wait_for(reading.wait(), timeout=5)
+                    await backup.async_pre_backup(self.hass)
+                finally:
+                    resume_read.set()
+        try:
+            response = download.result()
+            self.assertEqual(response.status, 200)
+            self.assertEqual(json.loads(response.text), read(ident))
+            blocked = await self.view.dispatch(Request(True), "report", {"id": ident})
+            self.assertEqual(blocked.status, 400)
+        finally:
+            await backup.async_post_backup(self.hass)
+
+    async def test_admin_profile_report_and_download_survive_reload(self):
+        ident = await self._freeze_report()
         await self.adapter.async_unload_entry(self.hass, self.entry)
         await self.adapter.async_setup_entry(self.hass, self.entry)
         app = self.hass.data[DOMAIN].application

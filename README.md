@@ -5,7 +5,7 @@
 # Energy Cost Monitor for Home Assistant
 
 [![Marketplace: Custom repository](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/#custom-repositories)
-[![0.2.1](https://img.shields.io/badge/release-0.2.1-007ec6.svg)](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.2.1)
+[![0.2.2](https://img.shields.io/badge/release-0.2.2-007ec6.svg)](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.2.2)
 [![License: MIT](https://img.shields.io/badge/license-MIT-97CA00.svg)](LICENSE)
 [![Support via Revolut](https://img.shields.io/badge/Revolut-support-007ec6.svg?logo=revolut&logoColor=white)](https://revolut.me/alesvucina)
 [![Support via PayPal](https://img.shields.io/badge/PayPal-support-007ec6.svg?logo=paypal&logoColor=white)](https://paypal.me/AlesVucina)
@@ -23,12 +23,13 @@ Use HACS on Home Assistant 2026.10.2.
 **[Start here: installation and user guide](docs/getting-started.md)** ·
 **[Slovenska navodila](README.sl.md)**
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-- Opening or downloading large saved reports keeps Home Assistant's event loop available.
-- The English and Slovenian setup and installation instructions cover the stable release.
+- Queued downloads use less memory by preparing one saved report at a time.
+- A report being prepared finishes even if a Home Assistant backup starts.
+- Update through Marketplace or HACS and restart Home Assistant as usual.
 
-[Release notes](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.2.1) ·
+[Release notes](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.2.2) ·
 [Changelog](CHANGELOG.md)
 
 Version 0.2.0 introduced [monthly invoice comparison](docs/getting-started.md#monthly-invoice-comparison).

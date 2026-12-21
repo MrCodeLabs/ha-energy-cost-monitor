@@ -9,6 +9,9 @@ and [Powercalc library](https://github.com/bramstroker/powercalc-library-ui)
 serve reserve analytics and device profiles. This fix concerns downloads of
 Energy Cost Monitor's own frozen reports. The existing renderer and Home
 Assistant executor handle the saved data and all three output formats.
+Energy Cost Monitor also coordinates concurrent exports with its own backup
+hook. Reading and encoding each report under one application lock lets that
+hook wait for the export and limits the number of decoded reports in memory.
 [HACS review](https://github.com/hacs/default/pull/15623) ·
 [Home Assistant documentation](https://developers.home-assistant.io/docs/asyncio_blocking_operations/)
 
