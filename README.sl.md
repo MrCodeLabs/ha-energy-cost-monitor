@@ -5,7 +5,7 @@
 # Energy Cost Monitor za Home Assistant
 
 [![Marketplace: repozitorij po meri](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/#custom-repositories)
-[![0.2.1](https://img.shields.io/badge/izdaja-0.2.1-007ec6.svg)](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.2.1)
+[![0.2.2](https://img.shields.io/badge/izdaja-0.2.2-007ec6.svg)](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.2.2)
 [![Licenca MIT](https://img.shields.io/badge/license-MIT-97CA00.svg)](LICENSE)
 [![Podpri prek Revoluta](https://img.shields.io/badge/Revolut-podpri-007ec6.svg?logo=revolut&logoColor=white)](https://revolut.me/alesvucina)
 [![Podpri prek PayPala](https://img.shields.io/badge/PayPal-podpri-007ec6.svg?logo=paypal&logoColor=white)](https://paypal.me/AlesVucina)
@@ -23,12 +23,13 @@ V Home Assistantu 2026.10.2 uporabi HACS.
 **[Začni tukaj: namestitev in uporabniški vodič](docs/getting-started.sl.md)** ·
 [English](README.md)
 
-## Kaj je novega v različici 0.2.1
+## Kaj je novega v različici 0.2.2
 
-- Odpiranje ali prenos velikih shranjenih poročil poteka zunaj dogodkovne zanke Home Assistanta.
-- Slovenska in angleška navodila za nastavitev in namestitev veljajo za stabilno izdajo.
+- Pri več hkratnih prenosih se poročila pripravijo zaporedno, kar zmanjša porabo pomnilnika.
+- Že začeta priprava poročila se dokonča tudi ob začetku varnostnega kopiranja Home Assistanta.
+- Posodobi prek Marketplacea ali HACS in znova zaženi Home Assistant.
 
-[Opombe izdaje](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.2.1) ·
+[Opombe izdaje](https://github.com/MrCodeLabs/ha-energy-cost-monitor/releases/tag/0.2.2) ·
 [Dnevnik sprememb](CHANGELOG.md)
 
 Različica 0.2.0 je dodala [mesečno primerjavo z računom](docs/getting-started.sl.md#mesečna-primerjava-z-računom).
