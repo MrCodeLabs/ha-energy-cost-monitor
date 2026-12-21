@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 — 15 December 2026
+
+- Generate HTML, CSV and JSON for saved reports in a worker thread so large
+  report downloads leave Home Assistant's event loop available.
+- Update the English and Slovenian setup text and guides for the stable
+  installation workflow. Update through Marketplace or HACS as usual.
+
 ## 0.2.0 — 5 December 2026
 
 - Compare a closed Slovenian calendar month with meter totals and manually
